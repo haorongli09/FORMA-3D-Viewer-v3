@@ -4,6 +4,7 @@
 // 共用同一个 Viewer 与同一份 DOM：不重复初始化 WebGL，不做第二次 canvas 挂载。
 // .sidebar 里插入资源树；main.workspace 首部插工具条、尾部插 Dock；
 // .inspector 里插 Lab 坞。可见性由 body.mode-studio / body.mode-gallery 控制。
+import { PLAYGROUND_LIMITS } from './playground.js';
 import { el, $, toast, clearToasts } from '../utils/dom.js';
 import { createStudioCore } from './core.js';
 import { createAssetTree } from './tree.js';
@@ -90,6 +91,20 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
 
   workspace.append(handleBottom);
   workspace.append(dock.node);
+  const liveNotice = el('div', {class:'st-playground-notice',hidden:true},
+    el('strong',{},'实时实验 → 资产处理'),
+    el('span',{}, PLAYGROUND_LIMITS),
+    el('span',{},'实验修改为临时预览；转换后保留快照。新资产从 Original 开始，发布到 Gallery 需要单独确认。'));
+  dock.node.querySelector('.st-dock-pane[data-pane="process"]').prepend(liveNotice);
+  function syncMode() {
+    const live = !!core.state.playground;
+    document.body.classList.toggle('studio-live', live && active);
+    liveNotice.hidden = !live;
+    toolbar.syncSave();
+    for (const id of ['stRunBtn','stExportRun','stExportPublish','stPrepareGLB','stAiBtn','stExportBtn','stTexExtract','stTexDetect']) {
+      const b = document.getElementById(id); if (b) b.disabled = live;
+    }
+  }
   sidebar.insertBefore(tree.node,sidebar.querySelector('.sidebar-body'));
   tree.node.addEventListener('click',e=>{if(e.target.closest('[data-asset], [data-version]'))sidebar.classList.remove('st-mobile-open');});
   inspectorBody.prepend(labs.node);
@@ -147,6 +162,7 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
 
   function handle(type, payload) {
     switch (type) {
+      case 'conversion': toolbar.syncSave(); break;
       case 'provider':dock.render('agent');break;
       case 'material-draft':
         toolbar.node.classList.toggle('has-draft',!!payload);
@@ -167,31 +183,37 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
         toolbar.setStatus('online', `资产 ${payload.assets} · 可用模型 ${payload.models}`);
         tree.renderAssets();
         dock.renderOps();
+        syncMode();
         labs.updateAll();
         tree.setLocalEntries(getLocalEntries?.() || []);
         break;
       case 'offline':
         toolbar.setStatus('offline', payload.error);
         tree.renderAssets();
-        dock.showOfflineGuide();
-        toast(payload.error || '后端未连接', 'err', 6000);
+        if (!core.state.playground) dock.showOfflineGuide();
+        syncMode();
         break;
       case 'assets':
         tree.renderAssets();
         break;
       case 'select': {
         clearToasts();
-        empty.hidden=!!payload;
+        empty.hidden=!!payload || !!core.state.playground;
+        syncMode();
+        dock.render('all');
+        if (!core.state.lastRun) dock.activate('process');
         dock.clearConfirm();
         const asset = core.state.assets.find((a) => a.id === payload);
-        toolbar.setAsset(asset?.name || payload || null);
+        toolbar.setAsset(core.state.playground ? core.state.playground.name + ' · 载入中' : asset?.name || payload || null);
         tree.renderAssets();
         tree.renderVersions(payload);
         labs.updateAll();
         break;
       }
       case 'selection':
-        toolbar.setAsset(core.state.selection ? core.state.selection.name + ' · ' + (core.state.selectedVersion ? 'v' + core.state.selectedVersion : 'Original') : '载入失败');
+        if (matchMedia('(max-width:650px)').matches) toolbar.closePanels();
+        syncMode();
+        toolbar.setAsset(core.state.playground ? core.state.playground.name + ' · 实时实验' : core.state.selection ? core.state.selection.name + ' · ' + (core.state.selectedVersion ? 'v' + core.state.selectedVersion : 'Original') : '载入失败');
         tree.renderVersions(core.state.selectedAsset);
         labs.updateAll();
         break;
@@ -256,9 +278,10 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
     core, toolbar, tree, labs, dock, layout, reflow,
     // 进入 / 离开 Studio 的生命周期：只切换模式类与面板可见性，
     // 不改动 canvas 的挂载位置，也不销毁 Viewer。
-    async enter() {
+    async enter(requestedDemo = null) {
       active = true;
-      const restore = core.state.selectedAsset ? {assetId:core.state.selectedAsset,version:core.state.selectedVersion} : null;
+      const demo = requestedDemo || core.state.playground;
+      const restore = !demo && core.state.selectedAsset ? {assetId:core.state.selectedAsset,version:core.state.selectedVersion} : null;
       empty.hidden=!!core.state.selection;
       if(!core.state.selection && viewer.modelRoot)viewer.modelRoot.visible=false;
       layout.setMode('studio');
@@ -272,9 +295,12 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
       tree.refreshAll();
       labs.update();
       dock.renderOps();
+      // Mount before the asynchronous connection probe so it cannot restore an older selection.
+      if (demo) core.selectEntry(demo);
+      else if (restore) core.selectAsset(restore.assetId, restore.version, {keepRun:true});
+      syncMode();
       if (core.state.status !== 'online') await core.probe();
       else core.refreshAssets();
-      if (active && restore && core.state.selectedAsset===restore.assetId && core.state.selectedVersion===restore.version) await core.selectAsset(restore.assetId, restore.version, {keepRun:true});
     },
     leave() {
       active = false;
@@ -284,7 +310,7 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
       if(viewer.modelRoot)viewer.modelRoot.visible=true;
       core.exitCompare();
       layout.setMode('gallery');
-      document.body.classList.remove('mode-studio');
+      document.body.classList.remove('mode-studio','studio-live');
       document.body.classList.add('mode-gallery');
       toolbar.node.hidden = true;
       tree.node.hidden = true;

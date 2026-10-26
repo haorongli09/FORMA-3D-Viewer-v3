@@ -126,7 +126,7 @@ function boot() {
 
   function step(delta) {
     const entry = getEntry();
-    const list = CATALOG;
+    const list = studio?.isActive ? CATALOG : [...FIGURINES, ...libraryMap.values()];
     const i = entry ? list.findIndex((c) => c.id === entry.id) : 0;
     const next = list[((i + delta) % list.length + list.length) % list.length];
     select(next.id);
@@ -211,10 +211,10 @@ function boot() {
     const entry = resolveEntry(id);
     if (!entry) { toast('找不到展品：' + id, 'err'); return false; }
     if (studio?.isActive) {
-      // Procedural demos belong to Gallery. Router beforeLeave protects unsaved edits.
-      if (entry.group === 'demos') return navigate(`/gallery?work=${entry.id}`);
       return studio.core.selectEntry(entry);
     }
+
+    if (entry.group === 'demos') return navigate(`/studio?demo=${entry.id}`);
 
     // Record the requested public exhibit before loading. A completed older
     // request must never overwrite a newer route or selection.
@@ -283,14 +283,22 @@ function boot() {
   studio = buildStudio({
     viewer,
     appState,
-    onSelection: (entry) => { current.entry = entry; sidebar.select(entry.id); updateMeta(entry); inspector.setAnimations(viewer.animations, 0); },
+    onSelection: (entry) => {
+      current.entry = entry; sidebar.select(entry.id);
+      if (location.hash.startsWith('#/studio')) history.replaceState(null, '', entry.group === 'demos' ? '#/studio?demo=' + entry.id : '#/studio');
+      const s = viewState.get(entry);
+      s.material.mode = 'original';
+      inspector.sync(s);
+      updateMeta(entry); inspector.setAnimations(viewer.animations, 0);
+    },
     onPublish: (url, assetId, res) => {
       const file = String(url).split('/').pop();
       const item = { id: assetId + '-v' + res.version, sourceId:assetId, name:assetId + ' · v' + res.version, url, version:res.version };
       const entry = libraryEntryToCatalog(item);
+      const known = libraryMap.has(entry.id);
       libraryMap.set(entry.id, entry);
       appState.addLibraryEntry(item);
-      sidebar.addLibraryEntry(entry, (id) => select(id));
+      if (!known) sidebar.addLibraryEntry(entry, (id) => select(id));
       toast('已发布到展厅资产库 · ' + file, 'ok');
     },
     // 连接后端后，把已发布的产物登记进左栏「资产库」组（按文件名去重）
@@ -435,8 +443,11 @@ function boot() {
     enter: ({ query }) => {
       studio?.leave();
       gallery.enter();
-      const want = query?.work || (!current.entry ? first.id : null);
-      if (want && BY_ID.has(want) && current.entry?.id !== want) select(want);
+      if (BY_ID.get(query?.work)?.group === 'demos') {
+        navigate('/studio?demo=' + query.work, {replace:true}); return;
+      }
+      const want = query?.work || (current.entry?.group === 'figurines' || current.entry?.group === 'library' ? current.entry.id : first.id);
+      if (resolveEntry(want)) select(want);
       if (current.entry) gallery.syncInfo(current.entry);
     },
     leave: () => { viewer.ticket++; gallery.leave(); },
@@ -451,7 +462,13 @@ function boot() {
   registerRoute('/gallery', () => galleryLayer, { title: () => 'FORMA V5 · 数字展厅' });
 
   registerRoute('/work/:id',
-    ({ params }) => createWorkPage({ params, catalog: CATALOG }),
+    ({ params }) => {
+      if (BY_ID.get(params.id)?.group === 'demos') {
+        navigate('/studio?demo=' + params.id, {replace:true});
+        return {node:el('div',{hidden:true})};
+      }
+      return createWorkPage({ params, catalog: CATALOG });
+    },
     { title: (p) => `FORMA V5 · ${BY_ID.get(p?.id)?.name || '作品'}` });
 
   // AI Studio：独立工作区（左右Tool容器 + 底部任务 Dock）。
@@ -460,9 +477,9 @@ function boot() {
     node: existingApp,
     beforeLeave:()=>studio?.core?.canLeave()??true,
     leave:()=>studio?.leave(),
-    enter: () => {
+    enter: ({query}) => {
       gallery.leave();
-      studio?.enter();
+      studio?.enter(BY_ID.get(query?.demo)?.group === 'demos' ? BY_ID.get(query.demo) : null);
     },
     refresh: () => {
       try { window.dispatchEvent(new Event('resize')); viewer.render(); } catch { /* ignore */ }
@@ -486,7 +503,7 @@ function boot() {
   // 必须最后注册，避免抢占具名路由。
   registerRoute('/:legacyId', ({ params }) => {
     const id = params.legacyId;
-    if (BY_ID.has(id)) navigate(`/gallery?work=${encodeURIComponent(id)}`, { replace: true });
+    if (BY_ID.has(id)) navigate(BY_ID.get(id).group === 'demos' ? `/studio?demo=${id}` : `/gallery?work=${encodeURIComponent(id)}`, { replace: true });
     else navigate('/', { replace: true });
     return { node: el('div', { hidden: true }) }; // 立即被重定向，节点只是占位
   });

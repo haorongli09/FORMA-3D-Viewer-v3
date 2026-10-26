@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import {PROJECT_ROOT, safeJoin, assertSafeId} from './paths.mjs';
 import {validateFile, sanitizeName, ValidationError, MAX_FILE_BYTES} from './validate.mjs';
 const WORKSPACE=path.join(PROJECT_ROOT,'backend/workspace');
-export function importAsset(name,dataBuf,dependencies=[]) {
+export function importAsset(name,dataBuf,dependencies=[],source) {
   const safeName=sanitizeName(name), {format,note}=validateFile(safeName,dataBuf);
   if(!Array.isArray(dependencies)||dependencies.length>256)throw new ValidationError('资源包最多 256 个依赖文件');
   if (!dependencies.length) name = safeName; // Legacy single-file uploads discard client paths.
@@ -38,6 +38,6 @@ export function importAsset(name,dataBuf,dependencies=[]) {
   try{fs.mkdirSync(dir);}catch(e){if(e.code==='EEXIST')throw Object.assign(new Error('该资产正在导入或上次导入未完成'),{status:409});throw e;}
   const original=path.join(dir,'original');fs.mkdirSync(original);
   for(const [n,b]of entries){const target=safeJoin(original,n);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,b,{flag:'wx'});}
-  const meta={id,name:safeName,format,note,bytes,sha256:sourceSha,packageSha256:digest,primaryRelativePath:name,files:[...entries.keys()],originalRelPath:path.relative(WORKSPACE,path.join(original,name)),importedAt:new Date().toISOString()};
+  const meta={id,...(source?{source}:{}),name:safeName,format,note,bytes,sha256:sourceSha,packageSha256:digest,primaryRelativePath:name,files:[...entries.keys()],originalRelPath:path.relative(WORKSPACE,path.join(original,name)),importedAt:new Date().toISOString()};
   fs.writeFileSync(metaFile,JSON.stringify(meta,null,2),{flag:'wx'});return meta;
 }

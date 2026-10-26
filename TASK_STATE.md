@@ -1,5 +1,9 @@
 # TASK_STATE — FORMA V5
 
+## 最新接续：2026-10-27 Technical Playground
+
+基于图录候选 185c636，独立分支 feature/codex-v5-studio-playground。三件程序化模型已进入 Studio 实时实验 → 经校验转换 GLB → 原有资产处理流程；Gallery 默认仅正式作品与主动确认发布的资产。实际验证、运行入口、限制和回退见 [TECHNICAL-PLAYGROUND.md](docs/TECHNICAL-PLAYGROUND.md)。后文保留历史记录，其“批准/通过”不替代本轮用户验收。
+
 更新：2026-10-24（Asia/Shanghai）。当前发布前收尾在 feature/codex-v5-release-closeout；从实际本地/远程一致的 c22c14e 开始。
 
 ## 当前：发布前收尾

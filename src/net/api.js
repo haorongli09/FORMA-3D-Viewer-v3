@@ -36,7 +36,7 @@ export const pipelineApi = {
   assets: () => request('/assets'),
   prepareGLB: (id, body) => request('/assets/' + encodeURIComponent(id) + '/prepare-glb', {method:'POST',body}),
   source: (id, version = 0) => request('/assets/' + encodeURIComponent(id) + '/versions/' + version),
-  importAsset: (name, dataBase64, files = []) => request('/assets/import', { method: 'POST', body: { name, dataBase64, files } }),
+  importAsset: (name, dataBase64, files = [], source) => request('/assets/import', { method: 'POST', body: { name, dataBase64, files, source } }),
   analyze: (id) => request(`/assets/${encodeURIComponent(id)}/analyze`, { method: 'POST' }),
   report: (id) => request(`/assets/${encodeURIComponent(id)}/report`),
   textures: (id) => request(`/assets/${encodeURIComponent(id)}/textures`),

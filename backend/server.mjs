@@ -7,6 +7,7 @@
 //   5. 原始素材永不删除/覆盖：导入即写入 workspace/assets/<id>/original.<ext>。
 import http from 'node:http';
 import fs from 'node:fs';
+import {validateGltfBuffer} from './validateGltf.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -190,7 +191,15 @@ route('POST', '/api/assets/import', async (req) => {
   if (buf.length && !Buffer.compare(buf.subarray(0, Math.min(8, buf.length)), Buffer.from(data, 'base64').subarray(0, Math.min(8, buf.length)))) {
     // base64 宽松性检查由 validateFile 的魔数校验兜底
   }
-  const meta = importAsset(name, buf, body.files || []);
+  let source;
+  if (body.source?.type === 'technical-playground') {
+    const names = {aether:'Aether Core',flux:'Flux Sculpture',prism:'Prism Array'};
+    if (!names[body.source.id] || !name.endsWith('.glb') || body.files?.length) throw new ValidationError('无效的实验模型来源');
+    const validation = await validateGltfBuffer(buf);
+    if (validation.issues.numErrors) throw new ValidationError('实验 GLB 结构校验失败：' + validation.issues.numErrors + ' 个错误');
+    source = {type:'technical-playground',id:body.source.id,name:names[body.source.id],validation:validation.issues};
+  }
+  const meta = importAsset(name, buf, body.files || [], source);
   const report = await analyzeAsset(meta.id);
   return { asset: meta, report };
 });

@@ -6,6 +6,7 @@
 //
 // 事件：connecting / online / offline / assets / analyze / agent / run /
 //       batch / compare / publish / log / progress
+import {exportPlayground} from './playground.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import { pipelineApi, fileUrl } from '../net/api.js';
 import { CompareRig } from '../core/compare.js';
@@ -48,7 +49,7 @@ export const OFFLINE_GUIDE = {
     'npm start              # 同时启动前端与 Pipeline 后端（推荐）',
     'npm run pipeline:serve # 只启动后端（127.0.0.1:8787）',
   ],
-  note: 'AI Studio 的分析、算子处理、AI Agent、批处理与导出都依赖本地后端。GitHub Pages 静态展示版只提供数字展厅与观展功能——处理类能力请在本地完整版（FORMA.bat / npm run start）中使用。',
+  note: '技术实验区的实时预览与参数调节不依赖后端；转换导入、资产分析、算子处理、AI Agent、批处理与文件导出需要本地后端。GitHub Pages 静态展示版只提供数字展厅与观展功能——处理类能力请在本地完整版（FORMA.bat / npm run start）中使用。',
 };
 
 export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, onSelection, onEvent }) {
@@ -60,6 +61,8 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
     modelError: null,
     health: null,
     ops: [], tools: [], models: [], assets: [], presets: [], capabilities: null,
+    playground: null,
+    converting: false,
     selectedAsset: null,
     selectedVersion: 0,
     selection: null,
@@ -154,7 +157,7 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
   function setMaterialDraft(draft) {
     cancelMaterialSave();
     materialDraft=draft;
-    state.materialDirty=!!draft?.dirty;
+    state.materialDirty=!state.playground && !!draft?.dirty;
     emit('material-draft',state.materialDirty);
   }
   window.addEventListener('beforeunload',e=>{if(state.materialDirty){e.preventDefault();e.returnValue='';}});
@@ -163,16 +166,18 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
     if(!window.confirm('当前材质有未保存修改。放弃预览并离开工作区？'))return false;
     materialDraft?.reset?.();setMaterialDraft(null);return true;
   }
-  async function selectAsset(id, version = 0, { keepRun = false } = {}) {
+  async function selectAsset(id, version = 0, { keepRun = false, playground = null } = {}) {
     if(state.materialDirty && !keepRun && !window.confirm('当前材质有未保存修改。放弃预览并切换资产或版本？'))return null;
     materialDraft?.reset?.();setMaterialDraft(null);
     const ticket = ++selectionTicket;
     ++viewer.ticket; // Invalidate a pending Gallery load as well.
     await exitCompare();
+    if (ticket !== selectionTicket) return null;
+    state.playground = playground;
     state.selectedAsset = id || null;
     state.selectedVersion = version;
     state.selection = null;
-    state.selectionStatus = id ? 'loading' : 'empty';
+    state.selectionStatus = id || playground ? 'loading' : 'empty';
     if (viewer.modelRoot) viewer.modelRoot.visible = false;
     state.analysis = null;
     state.textures = null;
@@ -180,6 +185,24 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
     state.confirmToken = null;
     if (!keepRun) {state.lastRun = null;state.lastAgent=null;}
     emit('select', state.selectedAsset);
+    if (playground) {
+      try {
+        viewer.materialState = {mode:'original'};
+        viewer.forget(playground.id); // Each experiment starts clean; disposal uses the existing Viewer owner.
+        if (!await viewer.showEntry(playground) || ticket !== selectionTicket) return null;
+        viewer.modelRoot.visible = true;
+        state.selectionStatus = 'ready';
+        onSelection?.(playground);
+        emit('selection', playground);
+        return playground;
+      } catch (e) {
+        if (ticket !== selectionTicket) return null;
+        state.selectionStatus = 'error';
+        emit('selection', null);
+        emit('log', {tone:'err', text:'实验对象载入失败：' + e.message});
+        return null;
+      }
+    }
     if (!id) return null;
     try {
       const source = await pipelineApi.source(id, version);
@@ -210,6 +233,7 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
   }
 
   function requireSelection(allowDraft = false) {
+    if (state.playground) { emit('log',{tone:'warn',text:'先将实时实验转换为 GLB 并导入工作区，再处理或保存版本。'}); return false; }
     if(state.materialDirty && !allowDraft){emit('log',{tone:'warn',text:'材质有未保存修改，请先保存为新版本或重置预览。'});return false;}
     if (!requireOnline()) return false;
     if (state.selectionStatus !== 'ready' || viewer.currentEntry?.assetId !== state.selectedAsset || viewer.currentEntry?.version !== state.selectedVersion) {
@@ -249,6 +273,7 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
 
   // ------------------------------------------------------------ 分析 ----
   async function analyze({ silent = false } = {}) {
+    if (state.playground) { emit('analyze', null); return viewer.stats; }
     if (!requireOnline()) return null;
     if (!state.selectedAsset) { if (!silent) emit('log', { tone: 'warn', text: '请先选择资产' }); return null; }
     emit('progress', { busy: true, text: '分析中…' });
@@ -327,8 +352,8 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
           text: `完成 v${res.version} · 后验 ${res.verify?.pass ? '通过' : '失败'}`,
         });
         if (res.verify?.pass) {
-          await selectAsset(res.assetId, res.version, {keepRun:true});
-          await showCompare(res);
+          const mounted = await selectAsset(res.assetId, res.version, {keepRun:true});
+          if (mounted) await showCompare(res);
         }
       }
       return res;
@@ -466,6 +491,8 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
 
   // --------------------------------------------------- Before/After ----
   async function showCompare(run) {
+    if (state.playground || state.selectionStatus !== 'ready') return null;
+    const selected = selectionTicket;
     const target = run || state.lastRun;
     if (!target || !target.beforePath || !target.afterPath) {
       emit('log', { tone: 'warn', text: '本次运行没有可对比的产物路径' });
@@ -475,7 +502,7 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
     try {
       await exitCompare();
       const ticket = compareTicket;
-      const selected = selectionTicket;
+      if (selected !== selectionTicket) return null;
       const loaded = await Promise.allSettled([
         loadModelFromUrl(fileUrl(target.beforePath), String(target.beforePath).split('/').pop()),
         loadModelFromUrl(fileUrl(target.afterPath), String(target.afterPath).split('/').pop()),
@@ -537,14 +564,14 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
 
   // ------------------------------------------------------- 导入/发布 ----
   async function selectEntry(entry) {
-    if (entry.group === 'demos') return null; // Gallery-only; never replace an editable selection.
+    if (entry.group === 'demos') return selectAsset(null, 0, {playground:entry});
     if(!requireOnline())return null;
     if(entry.assetId)return selectAsset(entry.assetId,entry.version||0);
     if(entry.sourceFiles)return importFiles(entry.sourceFiles);
     if(!entry.file || !/\.glb$/i.test(entry.file)){emit('log',{tone:'warn',text:'该预览没有可导入文件，请在 Gallery 查看或通过导入选择源文件'});return null;}
+    const ticket = selectionTicket + 1;
     await selectAsset(null);
-    if (state.materialDirty) return null; // The user cancelled leaving the draft.
-    const ticket=selectionTicket;
+    if (state.materialDirty || ticket !== selectionTicket) return null;
     try {
       const response=await fetch(entry.file);if(!response.ok)throw Error('无法读取展品文件');
       const blob=await response.blob();if(ticket!==selectionTicket)return null;
@@ -552,13 +579,29 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
     }catch(e){emit('log',{tone:'err',text:e.message});return null;}
   }
 
-  async function importFile(file, dependencies = [], selectionRequest) {
+  async function convertPlayground() {
+    const entry = state.playground;
+    if (!entry || state.converting || state.selectionStatus !== 'ready' || viewer.currentEntry?.id !== entry.id || !requireOnline()) return null;
+    const ticket = selectionTicket;
+    state.converting = true; emit('conversion', true);
+    try {
+      const buffer = await exportPlayground(viewer.modelRoot, entry);
+      if (ticket !== selectionTicket) return null;
+      return await importFile(new File([buffer], entry.name + '.glb'), [], ticket,
+        {type:'technical-playground',id:entry.id,name:entry.name});
+    } catch (e) {
+      emit('log',{tone:'err',text:'实验对象转换失败：' + e.message});
+      return null;
+    } finally { state.converting = false; emit('conversion', false); }
+  }
+
+  async function importFile(file, dependencies = [], selectionRequest, source) {
     if (!requireOnline()) return null;
+    const ticket = selectionRequest ?? (selectionTicket + 1);
     if (selectionRequest === undefined) {
       await selectAsset(null);
-      if (state.materialDirty) return null;
+      if (state.materialDirty || ticket !== selectionTicket) return null;
     }
-    const ticket=selectionRequest??selectionTicket;
     emit('progress', { busy: true, text: `导入 ${file.name}…` });
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
@@ -570,7 +613,8 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
         for (let i=0;i<bytes.length;i+=CHUNK) text += String.fromCharCode.apply(null, bytes.subarray(i,i+CHUNK));
         return {name:f.webkitRelativePath || f.name, dataBase64:btoa(text)};
       }));
-      const res = await pipelineApi.importAsset(file.webkitRelativePath || file.name, btoa(bin), resources);
+      if (ticket !== selectionTicket) return null;
+      const res = await pipelineApi.importAsset(file.webkitRelativePath || file.name, btoa(bin), resources, source);
       await refreshAssets();
       emit('imported', res);
       emit('log', { tone: 'ok', text: `已导入到工作区：${file.name}` });
@@ -647,6 +691,7 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
     if (!requireOnline() || !state.selectedAsset) { emit('log', { tone: 'warn', text: '请先连接并选择资产' }); return null; }
     try {
       const id=state.selectedAsset;
+      if (!window.confirm('将当前版本发布到本地 Gallery 资产库？这会新增展厅作品，不会公开部署。')) return null;
       const res = await pipelineApi.publish(id, version ?? state.selectedVersion);
       onPublish?.(res.url, id, res);
       emit('publish', res);
@@ -706,6 +751,7 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
     state,
     invalidateSelectionRequests() {
       selectionTicket++;
+      viewer.ticket++;
       cancelMaterialSave();
       if(state.selectionStatus==='loading')state.selectionStatus='empty';
     },
@@ -717,6 +763,6 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
     analyze, detectTextures, extractTextures,
     run, runBatch, runAgent, cancelAgent, adoptAgentSuggestion,
     showCompare, compareVersions, exitCompare, setCompareSplit, compareStats,
-    importFile, importFiles, prepareGLB, saveMaterial, confirmMaterialSave, cancelMaterialSave, publish, exportAs, listVersions, toFileUrl,
+    convertPlayground, importFile, importFiles, prepareGLB, saveMaterial, confirmMaterialSave, cancelMaterialSave, publish, exportAs, listVersions, toFileUrl,
   };
 }

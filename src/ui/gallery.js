@@ -165,7 +165,7 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
   if (demos) {
     demos.classList.add('is-demos');
     const head = demos.querySelector('.group-title');
-    if (head) head.textContent = 'Technical Demos · 技术演示';
+    if (head) head.textContent = 'Technical Playground / 技术实验区';
   }
   if (figurines) figurines.classList.add('is-exhibits');
 

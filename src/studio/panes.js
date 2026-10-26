@@ -1,6 +1,7 @@
 // FORMA V5 — Studio 右侧 Lab 坞
 // 五个面板全部读真实数据：后端 analyze 报告、Viewer 场景里的真实几何/材质/贴图。
 // 没有一个面板是装饰性的：每个控件都直接改写 THREE 材质或触发后端真实算子。
+import { PLAYGROUND_LIMITS } from './playground.js';
 import { el } from '../utils/dom.js';
 import {disposeObject} from '../utils/dispose.js';
 import { fmtBytes } from './core.js';
@@ -59,7 +60,7 @@ function matFacts(mat) {
 
 // ============================ 1. Asset Inspector ==========================
 // 真实资产报告：后端 analyze 的文件/统计/边界/网格/材质/贴图/异常清单。
-function assetPane({ core }) {
+function assetPane({ core, viewer }) {
   const node = el('div', { class: 'st-pane', 'data-pane': 'asset' });
   const body = el('div', { class: 'st-pane-body' });
   const actRow = el('div', { class: 'st-actions' },
@@ -71,6 +72,18 @@ function assetPane({ core }) {
     const rep = core.state.analysis;
     const assetId = core.state.selectedAsset;
     body.innerHTML = '';
+    if (core.state.playground) {
+      const entry = core.state.playground;
+      body.append(el('div',{class:'st-subhead'},'实时实验 / LIVE PLAYGROUND'), rows(kv('对象',entry.name),kv('来源','Three.js 程序化几何')));
+      if (core.state.selectionStatus !== 'ready') {body.append(hint('正在载入实验对象…'));return;}
+      const meshes = collectMeshes(viewer.modelRoot), materials = new Set();
+      let verts=0,tris=0;
+      for (const mesh of meshes) {const f=geomFacts(mesh);verts+=f.verts;tris+=f.tris;for(const m of [].concat(mesh.material))materials.add(m);}
+      body.append(rows(kv('网格',meshes.length),kv('顶点',verts),kv('三角面',tris),kv('材质',materials.size)),hint(PLAYGROUND_LIMITS),hint('使用顶部转换按钮创建 Original 资产；实时实验没有磁盘版本，也没有烘焙动画。'));
+      return;
+    }
+    const source = core.state.assets.find(a=>a.id===assetId)?.source;
+    if (source) body.append(hint('来源：Technical Playground / ' + source.name + ' · glTF 校验错误 ' + source.validation.numErrors,'ok'));
     if (!assetId) { body.append(hint('在左侧资源树选择一个资产后，这里显示真实分析报告。')); return; }
     if (core.state.status !== 'online') { body.append(hint('后端未连接——无法读取资产分析。', 'warn')); return; }
     if (!rep) { body.append(hint(core.state.selectedAsset ? '分析中…' : '', 'info')); return; }
@@ -151,7 +164,8 @@ function materialPane({ viewer, core }) {
     const mat=selected?.material,base=mat&&originals.get(mat),now=mat&&capture(mat);
     const dirty=!!base&&Object.keys(now).some(k=>k!=='envMapIntensity'&&now[k]!==base[k]);
     core.setMaterialDraft({dirty,reset:()=>{if(mat&&base)restore(mat,base);}});
-    draftStatus.textContent=dirty?'未保存 · 当前材质预览；保存生成新版本':mat?'已与当前版本一致 · 环境反射仅预览':'选择材质开始编辑';
+    node.querySelector('#stMatSave').hidden=!!core.state.playground;
+    draftStatus.textContent=core.state.playground?'实时材质实验 · 转换 GLB 保存当前快照；环境反射仅预览':dirty?'未保存 · 当前材质预览；保存生成新版本':mat?'已与当前版本一致 · 环境反射仅预览':'选择材质开始编辑';
     node.querySelector('#stMatUndo').disabled=!undo.length;node.querySelector('#stMatRedo').disabled=!redo.length;
   }
   function beginEdit(key){if(editKey!==key){undo.push(capture(selected.material));if(undo.length>50)undo.shift();redo=[];editKey=key;}}
@@ -226,6 +240,7 @@ function materialPane({ viewer, core }) {
 
   function update() {
     listBox.innerHTML = '';
+    node.querySelector('#stMatSave').hidden=!!core.state.playground;
     const meshes = core.state.selectionStatus === 'ready' ? collectMeshes(viewer.modelRoot) : [];
     if (selected && !meshes.includes(selected.mesh)) {selected = null;undo=[];redo=[];editKey=null;syncDraft();}
     if (!meshes.length) { listBox.append(hint('当前视口没有网格——先在资源树里选中资产并载入。')); selected = null; renderEdit(); return; }
@@ -249,7 +264,7 @@ function materialPane({ viewer, core }) {
         row.addEventListener('click', () => {
           if(selected?.material!==mat){
             if(core.state.materialDirty&&!window.confirm('当前材质尚未保存。放弃修改并编辑另一材质？'))return;
-            if(selected){const base=originals.get(selected.material);if(base)restore(selected.material,base);}
+            if(selected && !core.state.playground){const base=originals.get(selected.material);if(base)restore(selected.material,base);}
             undo=[];redo=[];editKey=null;
           }
           selected = { mesh, material: mat, name };renderEdit();syncDraft();
@@ -299,7 +314,7 @@ function geometryPane({ viewer, core }) {
   function update() {
     if(boundsHelper && boundsRoot!==viewer.modelRoot){disposeObject(boundsHelper);boundsHelper=null;}
     boundsRoot=viewer.modelRoot;
-    const meshes = collectMeshes(viewer.modelRoot);
+    const meshes = core.state.selectionStatus === 'ready' ? collectMeshes(viewer.modelRoot) : [];
     sum.innerHTML = '';
     if (!meshes.length) { sum.append(hint('当前视口没有网格。')); list.innerHTML = ''; return; }
     let tv = 0, tt = 0, noUv = 0, noNormal = 0;
@@ -382,7 +397,7 @@ function texturePane({ viewer, core }) {
   function renderLive() {
     liveBox.innerHTML = '';
     liveBox.append(el('div', { class: 'st-subhead' }, '当前载入的贴图（实时场景）'));
-    const meshes = collectMeshes(viewer.modelRoot);
+    const meshes = core.state.selectionStatus === 'ready' ? collectMeshes(viewer.modelRoot) : [];
     const seen = new Map();
     for (const mesh of meshes) {
       for (const mat of (Array.isArray(mesh.material) ? mesh.material : [mesh.material])) {
@@ -519,7 +534,7 @@ function exportPane({ core, toast }) {
 
 export function createLabs({ viewer, core, toast }) {
   const panes = [
-    assetPane({ core }),
+    assetPane({ core, viewer }),
     materialPane({ viewer, core }),
     geometryPane({ viewer, core }),
     texturePane({ viewer, core }),

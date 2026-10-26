@@ -40,6 +40,7 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
   });
   const compareBtn = act('stCompareBtn', '对比', '载入处理前后两个真实模型做滑条对比', () => core.showCompare());
   const exitCompareBtn = act('stExitCompareBtn', '退出对比', '退出 Before/After 对比并释放 GPU 资源', () => core.exitCompare());
+  const convertBtn = act('stConvertPlayground', '转换为 GLB 并导入工作区', '导出当前真实模型与 PBR 材质，经结构校验后作为新资产导入', () => core.convertPlayground(), 'st-btn-primary');
   const prepareBtn = act('stPrepareGLB', '转为 GLB 版本', '将 FBX/OBJ 生成可处理工作版本；保留原始资源', () => core.prepareGLB());
   const exportBtn = act('stExportBtn', '导出', '导出当前产物为 GLB / GLTF / OBJ', () => core.exportAs('glb'));
 
@@ -49,7 +50,7 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
   const groupLeft = el('div', { class: 'st-tb-group' }, importBtn, analyzeBtn);
   const layoutBtn = act('stLayoutReset', '布局', '恢复默认工作区布局（面板宽度与底部任务区高度）', () => onResetLayout?.());
   const groupRight = el('div', { class: 'st-tb-group' }, compareBtn, exitCompareBtn, exportBtn);
-  const tools = el('div', { class: 'st-tb-group st-tb-tools' }, prepareBtn, aiBtn, batchBtnTop, layoutBtn);
+  const tools = el('div', { class: 'st-tb-group st-tb-tools' }, convertBtn, prepareBtn, aiBtn, batchBtnTop, layoutBtn);
   const saveState=el('span',{class:'st-save-state',id:'stSaveState',role:'status'},'尚未选择资产');
   const saveBtn=act('stSaveTop','保存为新版本','保存当前材质草稿，保留原始版本',()=>document.getElementById('stMatSave')?.click(),'st-btn-primary');
   const identity=el('div',{class:'st-identity'},crumb,saveState,saveBtn);
@@ -91,6 +92,15 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
 
   function syncSave(){
     const s=core.state,status=s.materialSaveStatus;
+    convertBtn.hidden = !s.playground;
+    convertBtn.disabled = s.converting || s.selectionStatus !== 'ready' || s.status !== 'online';
+    convertBtn.textContent = s.converting ? '校验并导入…' : '转换为 GLB 并导入工作区';
+    prepareBtn.hidden = !!s.playground;
+    saveBtn.hidden = !!s.playground;
+    if (s.playground) {
+      saveState.textContent = s.status === 'online' ? '实时实验 · 转换后管理版本' : '实时实验可用 · 导入需连接本地后端';
+      saveState.dataset.state = 'clean'; return;
+    }
     saveState.textContent=status==='saving'?'正在保存…':status==='confirm'?'等待确认':status==='error'?'保存失败 · 草稿已保留':s.materialDirty?'未保存材质':s.selectionStatus==='ready'?'材质与版本一致':s.selectionStatus==='loading'?'正在载入…':'尚未选择资产';
     saveState.dataset.state=status==='error'?'error':s.materialDirty?'dirty':'clean';
     saveBtn.disabled=status==='saving'||!s.materialDirty||s.selectionStatus!=='ready';

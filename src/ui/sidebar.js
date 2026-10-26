@@ -34,7 +34,7 @@ function assetCard(entry, badge, onSelect) {
     el('span', { class: 'asset-text' },
       el('span', { class: 'asset-name' }, entry.name, el('em', {}, ' ' + captionFor(entry))),
       el('span', { class: 'asset-sub' }, entry.sub),
-      entry.group === 'demos' ? el('span', { class: 'st-demo-note' }, 'Gallery 专用 · 前往展厅 ↗') : null,
+      entry.group === 'demos' ? el('span', { class: 'st-demo-note' }, '实时实验 · 可转换 GLB') : null,
     ),
     el('span', { class: 'asset-num' }, badge),
   );
@@ -52,7 +52,7 @@ function setupGroup(headId, listId, expanded) {
   };
   setOpen(expanded);
   head.addEventListener('click', () => setOpen(head.getAttribute('aria-expanded') !== 'true'));
-  return { expand: () => setOpen(true), head, list };
+  return { expand: () => setOpen(true), collapse: () => setOpen(false), head, list };
 }
 
 function buildGallery(entries, onSelect) {
@@ -60,7 +60,6 @@ function buildGallery(entries, onSelect) {
   if (!select) return null;
   const groups = [
     { label: '琼剧数字手办系列', items: FIGURINES },
-    { label: '程序化几何演示', items: DEMOS },
   ];
   for (const g of groups) {
     const og = el('optgroup', { label: g.label });
@@ -118,17 +117,17 @@ export function buildSidebar({ onSelect }) {
   // First group open by default so the main work is visible immediately; the
   // technical demos start collapsed so they read as secondary.
   const fig = setupGroup('groupFigurinesHead', 'groupFigurines', true);
-  const demo = setupGroup('groupDemosHead', 'groupDemos', false);
+  const demo = setupGroup('groupDemosHead', 'groupDemos', true);
 
   const gallery = buildGallery(all, onSelect);
-  const strip = buildStrip(all, onSelect);
+  const strip = buildStrip(FIGURINES, onSelect);
 
   const setSelected = (id) => {
     for (const [key, node] of cards) {node.classList.toggle('selected', key === id);node.setAttribute('aria-pressed',String(key===id));}
     for (const [key, node] of strip) node.classList.toggle('on', key === id);
     if (gallery && gallery.value !== id) gallery.value = id;
     const g = groupOf.get(id);
-    if (g === 'demo') demo.expand();
+    if (g === 'demo') { demo.expand(); fig.collapse(); }
     if (g === 'fig') fig.expand();
     const node = cards.get(id);
     if (node && node.scrollIntoView) node.scrollIntoView({ block: 'nearest', inline:'nearest' });
