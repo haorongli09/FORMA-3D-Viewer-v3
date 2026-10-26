@@ -34,6 +34,7 @@ function assetCard(entry, badge, onSelect) {
     el('span', { class: 'asset-text' },
       el('span', { class: 'asset-name' }, entry.name, el('em', {}, ' ' + captionFor(entry))),
       el('span', { class: 'asset-sub' }, entry.sub),
+      entry.group === 'demos' ? el('span', { class: 'st-demo-note' }, 'Gallery 专用 · 前往展厅 ↗') : null,
     ),
     el('span', { class: 'asset-num' }, badge),
   );

@@ -20,6 +20,12 @@ function parseHash() {
   const [pathPart, queryPart] = raw.split('?');
   const path = (pathPart.startsWith('/') ? pathPart : '/' + pathPart).replace(/\/+$/, '') || '/';
   const query = Object.fromEntries(new URLSearchParams(queryPart || ''));
+  if (path === '/' && query.section === 'collection') {
+    delete query.section;
+    const search = new URLSearchParams(query).toString();
+    history.replaceState(null, '', '#/works' + (search ? '?' + search : ''));
+    return { path: '/works', query };
+  }
   return { path, query };
 }
 

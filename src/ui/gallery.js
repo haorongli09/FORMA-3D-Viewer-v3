@@ -2,7 +2,7 @@
 //
 // 目标：Gallery 是专业数字艺术展厅，不是资产生产软件。
 //  · 右栏只留「观展」必要的：构图/视角、灯光、环境、自动旋转、截图、作品信息
-//  · 高级材质与后期参数搬进独立的「高级控制台」抽屉（同一个 DOM 节点搬家，功能不复制）
+//  · 观展设置使用右栏正常布局，复用 Studio 的真实控件与状态
 //  · 生产工具（AI Pipeline / 后端状态 / 任务执行）在 Gallery 下彻底隐藏
 //  · 程序化 Technical Demos 与五件正式作品在侧栏里明确分开
 import { $, $$, el, toast } from '../utils/dom.js';
@@ -67,55 +67,38 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
     toast('已切换到展厅布光 · 暖砂环境', 'ok', 2600);
   });
 
-  // ---- 高级控制台抽屉（材质 / 后期处理的真实控件搬到这里）----
+  // Nonmodal rail. Controls are moved only while Gallery is active.
   const drawerBody = el('div', { class: 'gl-drawer-body' });
-  const moved = [];
-  for (const title of ADV_TITLES) {
-    const s = byTitle.get(title);
-    if (!s) continue;
-    moved.push(s);
-    s.open = true;
-    drawerBody.append(s);
-  }
-
-  const drawer = el('dialog', { class: 'gl-drawer', id: 'glDrawer', hidden: true, 'aria-label': '观展设置' },
+  const drawer = el('section', { class: 'gl-drawer', id: 'glDrawer', hidden: true, 'aria-label': '观展设置' },
     el('div', { class: 'gl-drawer-head' },
       el('h3', {}, '观展设置'),
-      el('span', { class: 'gl-drawer-tag' }, '材质 · 后期'),
-      el('button', { class: 'icon-btn', type: 'button', id: 'glDrawerClose', 'aria-label': '关闭高级控制台' },
-        el('span', { 'aria-hidden': 'true' }, '✕'),
-      ),
+      el('button', { class: 'gl-btn', type: 'button', id: 'glDrawerClose' }, '返回信息'),
     ),
     drawerBody,
-    el('p', { class: 'gl-drawer-note' }, '这里只对当前展品生效，并随展品切换独立保存。'),
+    el('p', { class: 'gl-drawer-note' }, '参数随展品独立保存。中央模型可继续操作。'),
   );
-  document.body.append(drawer);
-
+  inspectorBody.append(drawer);
   const trigger = actions.querySelector('#glAdvanced');
-  const closeDrawer = () => { drawer.close(); drawer.hidden = true; document.body.classList.remove('gl-drawer-open'); trigger.setAttribute('aria-expanded','false'); };
-  drawer.addEventListener('cancel', e => { e.preventDefault(); closeDrawer(); });
+  function closeDrawer() {
+    drawer.hidden = true;
+    info.hidden = !active;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (active) inspectorTitle.textContent = '观展';
+  }
+  trigger.setAttribute('aria-controls', 'glDrawer');
+  trigger.setAttribute('aria-expanded', 'false');
+  drawer.querySelector('#glDrawerClose').addEventListener('click', () => { closeDrawer(); trigger.focus(); });
   drawer.addEventListener('keydown', e => {
-    if(e.key!=='Tab')return;
-    const items=[...drawer.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]
-      .filter(n=>!n.disabled && n.tabIndex>=0 && n.getClientRects().length);
-    const first=items[0],last=items.at(-1);
-    if(e.shiftKey && document.activeElement===first){e.preventDefault();last?.focus();}
-    else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first?.focus();}
+    if (e.key === 'Escape') { closeDrawer(); trigger.focus(); }
   });
-  trigger.setAttribute('aria-haspopup','dialog');
-  trigger.setAttribute('aria-controls','glDrawer');
-  trigger.setAttribute('aria-expanded','false');
-  drawer.querySelector('#glDrawerClose').addEventListener('click', closeDrawer);
-  actions.querySelector('#glAdvanced').addEventListener('click', () => {
+  trigger.addEventListener('click', () => {
+    if (!drawer.hidden) { closeDrawer(); return; }
+    if (document.body.classList.contains('gl-rail-hidden')) onToggleRail?.();
+    info.hidden = true;
     drawer.hidden = false;
-    drawer.showModal();
-    drawer.querySelector('#glDrawerClose').focus();
-    trigger.setAttribute('aria-expanded','true');
-    document.body.classList.add('gl-drawer-open');
-  });
-  drawer.addEventListener('click', e => {
-    const r=drawer.getBoundingClientRect();
-    if(e.target===drawer && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom))closeDrawer();
+    inspectorTitle.textContent = '观展设置';
+    trigger.setAttribute('aria-expanded', 'true');
+    if (matchMedia('(max-width:767px)').matches) drawer.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
 
   const workspace=$('workspace'), sidebar=document.querySelector('.sidebar');
@@ -123,7 +106,7 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
     el('p',{class:'v5-eyebrow'},'QIONG OPERA · COLLECTION'),
     el('h2',{},'琼剧五相'),
     el('p',{},'从衣纹、冠饰到脸谱，近距离观察五件数字手办的形与色。'),
-    el('a',{href:'#/?section=collection'},'返回作品集 ↗'),
+    el('a',{href:'#/works'},'返回作品集 ↗'),
   );
   sidebar.prepend(curation);
   const caption=el('div',{class:'gl-caption'}),strip=el('div',{class:'gl-selection','aria-label':'五件作品'});
@@ -147,12 +130,12 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
     relocations.push(()=>marker.replaceWith(node));target.insertBefore(node,before);
   }
   let active=false;
-  const compact=matchMedia('(max-width:1199px)');
+  const compact=matchMedia('(max-width:980px)');
   let restoreCompact=[];
   function adapt(){
     for(const restore of restoreCompact)restore();restoreCompact=[];
     if(!active || !compact.matches)return;
-    for(const node of [info,document.querySelector('.sidebar-body'),document.querySelector('.sidebar-foot')]){
+    for(const node of [document.querySelector('.sidebar-body'),document.querySelector('.sidebar-foot')]){
       if(!node)continue;
       const marker=document.createComment('gallery compact return');node.before(marker);
       restoreCompact.push(()=>marker.replaceWith(node));drawerBody.append(node);
@@ -216,15 +199,18 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
         active=true;
         place($('groupFigurines'),strip);
         place(document.querySelector('.vp-meta-tr'),caption);
-        place($('autoRotateBtn'),actions,trigger);
+        for (const title of ADV_TITLES) {
+          const section = byTitle.get(title);
+          if (section) place(section, drawerBody);
+        }
         place(document.querySelector('.inspector-foot'),drawerBody);
         adapt();
       }
       document.body.classList.add('mode-gallery');
       document.body.classList.remove('mode-studio');
-      info.hidden = false;
+      info.hidden = !drawer.hidden;
       actions.hidden = false;
-      if (inspectorTitle) inspectorTitle.textContent = '观展';
+      if (inspectorTitle) inspectorTitle.textContent = drawer.hidden ? '观展' : '观展设置';
       // Gallery 下生产类分组不显示
       for (const s of sects) {
         const label = summaryOf(s)?.textContent?.trim().split(/\s+/)[0] || '';

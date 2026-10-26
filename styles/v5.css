@@ -881,3 +881,9 @@ input:disabled { opacity: .45; cursor: not-allowed; }
   .v5-studio-invite { flex-direction:column; align-items:flex-start; gap:16px; }
   .v5-work-stage { min-height:380px; }
 }
+
+/* Independent collection: modest heading, full catalog, shared workflow invitation. */
+.v5-collection .v5-section { padding-top:56px; padding-bottom:56px; }
+.v5-collection .v5-section-head .v5-lede { margin-top:14px; font-size:15px; }
+.v5-home .v5-studio-invite { margin-top:16px; }
+@media(max-width:767px) { .v5-collection .v5-section { padding-block:32px; } }

@@ -143,7 +143,7 @@ export function createAssetTree({ core, onPreview, toast }) {
     const reason=el('p',{class:'st-hint',id:'stCompareReason'},'请选择两个不同的版本');
     const qualify=()=>{compare.disabled=!from.value||!to.value||from.value===to.value;reason.hidden=!compare.disabled;};
     from.addEventListener('change',qualify);to.addEventListener('change',qualify);qualify();
-    list.append(el('label',{class:'st-version-field'},el('span',{},'Before · 处理前'),from),
+    if (versions.length > 1) list.append(el('label',{class:'st-version-field'},el('span',{},'Before · 处理前'),from),
       el('label',{class:'st-version-field'},el('span',{},'After · 处理后'),to),compare,reason);
     for (const v of versions) {
       const label = v.version ? `v${v.version}` : 'Original';

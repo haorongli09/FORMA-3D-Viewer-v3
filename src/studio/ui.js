@@ -93,6 +93,9 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
   sidebar.insertBefore(tree.node,sidebar.querySelector('.sidebar-body'));
   tree.node.addEventListener('click',e=>{if(e.target.closest('[data-asset], [data-version]'))sidebar.classList.remove('st-mobile-open');});
   inspectorBody.prepend(labs.node);
+  // The same scene controls return here after leaving Gallery; no duplicate state.
+  const scenePane = labs.node.querySelector('.st-pane[data-pane="scene"]');
+  for (const section of inspectorBody.querySelectorAll(':scope > details.sect')) scenePane.append(section);
 
   // Dock 折叠 / 展开：交给布局系统，保证折叠后展开入口（头部）始终可见
   const dockCollapse = dock.node.querySelector('#stDockCollapse');

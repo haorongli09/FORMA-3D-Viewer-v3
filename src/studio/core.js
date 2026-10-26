@@ -537,11 +537,14 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
 
   // ------------------------------------------------------- 导入/发布 ----
   async function selectEntry(entry) {
+    if (entry.group === 'demos') return null; // Gallery-only; never replace an editable selection.
     if(!requireOnline())return null;
     if(entry.assetId)return selectAsset(entry.assetId,entry.version||0);
     if(entry.sourceFiles)return importFiles(entry.sourceFiles);
     if(!entry.file || !/\.glb$/i.test(entry.file)){emit('log',{tone:'warn',text:'该预览没有可导入文件，请在 Gallery 查看或通过导入选择源文件'});return null;}
-    await selectAsset(null);const ticket=selectionTicket;
+    await selectAsset(null);
+    if (state.materialDirty) return null; // The user cancelled leaving the draft.
+    const ticket=selectionTicket;
     try {
       const response=await fetch(entry.file);if(!response.ok)throw Error('无法读取展品文件');
       const blob=await response.blob();if(ticket!==selectionTicket)return null;
@@ -551,7 +554,10 @@ export function createStudioCore({ viewer, appState, onPublish, onSyncLibrary, o
 
   async function importFile(file, dependencies = [], selectionRequest) {
     if (!requireOnline()) return null;
-    if(selectionRequest===undefined)await selectAsset(null);
+    if (selectionRequest === undefined) {
+      await selectAsset(null);
+      if (state.materialDirty) return null;
+    }
     const ticket=selectionRequest??selectionTicket;
     emit('progress', { busy: true, text: `导入 ${file.name}…` });
     try {

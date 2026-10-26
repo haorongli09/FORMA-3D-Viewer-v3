@@ -524,6 +524,7 @@ export function createLabs({ viewer, core, toast }) {
     geometryPane({ viewer, core }),
     texturePane({ viewer, core }),
     exportPane({ core, toast }),
+    { id: 'scene', title: '灯光与视图', node: el('div', { class: 'st-pane', 'data-pane': 'scene' }), update() {} },
   ];
 
   const tabs = el('div', { class: 'st-tabs', role: 'tablist' });

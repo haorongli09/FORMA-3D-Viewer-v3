@@ -15,6 +15,7 @@ import { buildV5Shell, syncNavActive } from './ui/shell.js';
 import { startRouter, registerRoute, setNotFound, onNavigate, navigate } from './core/router.js';
 import { v5State } from './ui/feedback.js';
 import { createHomePage } from './pages/home.js';
+import { createCollectionPage } from './pages/collection.js';
 import { createWorkPage } from './pages/work.js';
 import { buildInspector } from './ui/inspector.js';
 import { setupChrome } from './ui/chrome.js';
@@ -209,7 +210,11 @@ function boot() {
   async function select(id, opts = {}) {
     const entry = resolveEntry(id);
     if (!entry) { toast('找不到展品：' + id, 'err'); return false; }
-    if(studio?.isActive)return studio.core.selectEntry(entry);
+    if (studio?.isActive) {
+      // Procedural demos belong to Gallery. Router beforeLeave protects unsaved edits.
+      if (entry.group === 'demos') return navigate(`/gallery?work=${entry.id}`);
+      return studio.core.selectEntry(entry);
+    }
 
     // Record the requested public exhibit before loading. A completed older
     // request must never overwrite a newer route or selection.
@@ -440,6 +445,8 @@ function boot() {
       try { window.dispatchEvent(new Event('resize')); viewer.render(); } catch { /* ignore */ }
     },
   };
+
+  registerRoute('/works', () => createCollectionPage({ catalog: CATALOG }), { title: () => 'FORMA · 作品' });
 
   registerRoute('/gallery', () => galleryLayer, { title: () => 'FORMA V5 · 数字展厅' });
 

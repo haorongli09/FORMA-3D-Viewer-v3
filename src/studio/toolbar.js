@@ -49,10 +49,7 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
   const groupLeft = el('div', { class: 'st-tb-group' }, importBtn, analyzeBtn);
   const layoutBtn = act('stLayoutReset', '布局', '恢复默认工作区布局（面板宽度与底部任务区高度）', () => onResetLayout?.());
   const groupRight = el('div', { class: 'st-tb-group' }, compareBtn, exitCompareBtn, exportBtn);
-  const more=el('details',{class:'st-more',id:'stMore'},el('summary',{},'更多'),
-    el('div',{class:'st-more-menu'},prepareBtn,aiBtn,batchBtnTop,layoutBtn));
-  document.addEventListener('click',e=>{if(!more.contains(e.target))more.open=false;});
-  more.addEventListener('keydown',e=>{if(e.key==='Escape'){more.open=false;more.querySelector('summary').focus();}});
+  const tools = el('div', { class: 'st-tb-group st-tb-tools' }, prepareBtn, aiBtn, batchBtnTop, layoutBtn);
   const saveState=el('span',{class:'st-save-state',id:'stSaveState',role:'status'},'尚未选择资产');
   const saveBtn=act('stSaveTop','保存为新版本','保存当前材质草稿，保留原始版本',()=>document.getElementById('stMatSave')?.click(),'st-btn-primary');
   const identity=el('div',{class:'st-identity'},crumb,saveState,saveBtn);
@@ -67,7 +64,10 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
 
   const assetsBtn=act('stAssetsToggle','资产','展开或收起资源树',()=>{
     document.getElementById('inspector').classList.remove('open');toolsBtn.setAttribute('aria-expanded','false');
-    assetsBtn.setAttribute('aria-expanded',String(document.getElementById('sidebar').classList.toggle('st-mobile-open')));
+    const sidebar = document.getElementById('sidebar');
+    const open = sidebar.classList.toggle('st-mobile-open');
+    assetsBtn.setAttribute('aria-expanded', String(open));
+    if (open) sidebar.scrollTop = 0;
   });
   const toolsBtn=act('stToolsToggle','属性','展开或收起资产工具',()=>{
     document.getElementById('sidebar').classList.remove('st-mobile-open');assetsBtn.setAttribute('aria-expanded','false');
@@ -78,7 +78,7 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
   closeAssets.classList.add('st-mobile-assets');document.getElementById('sidebar').prepend(closeAssets);
   function closePanels(){
     document.getElementById('sidebar').classList.remove('st-mobile-open');document.getElementById('inspector').classList.remove('open');
-    assetsBtn.setAttribute('aria-expanded','false');toolsBtn.setAttribute('aria-expanded','false');more.open=false;
+    assetsBtn.setAttribute('aria-expanded','false');toolsBtn.setAttribute('aria-expanded','false');
   }
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||!document.body.classList.contains('mode-studio')||document.querySelector(':modal'))return;
@@ -87,7 +87,7 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
   });
   assetsBtn.classList.add('st-mobile-assets');toolsBtn.classList.add('st-mobile-tools');
   groupRight.append(assetsBtn,toolsBtn);
-  node.append(identity,groupLeft,groupRight,more,statusPill,fileInput);
+  node.append(identity,groupLeft,tools,groupRight,statusPill,fileInput);
 
   function syncSave(){
     const s=core.state,status=s.materialSaveStatus;
