@@ -1,5 +1,5 @@
 // FORMA 本地完整版一键启动器
-// 职责：拉起 AI 管线后端(8787) + 静态前端(5173)，打开浏览器进入 AI Studio；
+// 职责：拉起 AI 管线后端(8787) + 静态前端(5173)，打开浏览器进入展览首页；
 // 退出（Ctrl+C / 关窗口）时安全清理本次启动的子进程，不影响用户其他程序。
 // 用法：双击 FORMA.bat（内部执行 node tools/launch.mjs）
 import { spawn } from 'node:child_process';
@@ -98,7 +98,7 @@ if (await portInUse(FRONT_PORT)) {
   await new Promise((r) => setTimeout(r, 1200));
 }
 
-const url = `http://127.0.0.1:${FRONT_PORT}/#/studio`;
+const url = `http://127.0.0.1:${FRONT_PORT}/#/`;
 say(`\n✓ 启动完成：${url}`);
 say('  浏览器将自动打开；关闭本窗口或按 Ctrl+C 即停止全部服务。\n');
 

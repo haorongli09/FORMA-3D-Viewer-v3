@@ -39,6 +39,13 @@ export function buildV5Shell({ version = 'V5' } = {}) {
   });
 
   const topbar = el('header', { class: 'v5-topbar' }, brand, toggle, nav);
+  // The exhibition home is long: its own nav/brand link returns to the opening.
+  topbar.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (event.target.closest('a')?.getAttribute('href') === '#/' && /^#\/(?:\?|$)/.test(location.hash)) {
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+  });
 
   // ---- 路由出口 ----
   const outlet = el('main', { class: 'v5-page', id: 'v5Outlet' });

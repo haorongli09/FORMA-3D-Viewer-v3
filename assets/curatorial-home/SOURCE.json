@@ -1,0 +1,118 @@
+{
+  "created": "2026-10-26",
+  "base": "d6acfbc9623b11efeaa1e510c1e57dcfb7859b34",
+  "method": "Actual Three.js rendering of unchanged existing GLB geometry and textures. No AI-generated characters.",
+  "scene": {
+    "file": "src/pages/exhibitionScene.js",
+    "bytes": 4727,
+    "sha256": "6777fc943bfed87325c711378d5f96b1f50b6d4e52f41463d823cd58b1f09f2e"
+  },
+  "renderer": {
+    "toneMapping": "Neutral",
+    "exposure": 1,
+    "outputColorSpace": "sRGB",
+    "pixelRatio": 1,
+    "antialias": true,
+    "shadow": "PCFSoftShadowMap"
+  },
+  "models": [
+    {
+      "file": "assets/portfolio-v1/sheng.glb",
+      "bytes": 4461760,
+      "sha256": "59105b4e00f71e0e264bb4e8de28531f37709fd841b82d7eb37027308161dbb7"
+    },
+    {
+      "file": "assets/portfolio-v1/dan.glb",
+      "bytes": 6286024,
+      "sha256": "7f7757dfc2a565119ae4b6cb7171a2b88335bac4130a3c26d8fbae91a2140e9b"
+    },
+    {
+      "file": "assets/portfolio-v1/jing-red.glb",
+      "bytes": 6551076,
+      "sha256": "5cf85470b1770825f583c006d17b1b23d39cdd1fbdf2e05d32e6150fc996ae7d"
+    },
+    {
+      "file": "assets/portfolio-v1/jing-yellow.glb",
+      "bytes": 4824644,
+      "sha256": "5025b50572f728f74f53ed97d623fc12ac1e808fc8842765f812e9ce396b0d87"
+    },
+    {
+      "file": "assets/portfolio-v1/jing-white.glb",
+      "bytes": 4468904,
+      "sha256": "0eb0df82e42479cecc1eb75ebe362af54444340c33f9433242e9b32e8c8b454b"
+    }
+  ],
+  "images": [
+    {
+      "file": "assets/curatorial-home/ensemble.webp",
+      "width": 1800,
+      "height": 1400,
+      "detail": null,
+      "bytes": 138982,
+      "sha256": "b8f23d470452693c0ca083e72f3156cce81118c1f8d4da4ad63e133282d1fa27",
+      "encoding": "WebP quality 88 from browser PNG"
+    },
+    {
+      "file": "assets/curatorial-home/headdress.webp",
+      "width": 1200,
+      "height": 1400,
+      "detail": {
+        "id": "dan",
+        "y": 1.4,
+        "targetY": 1.22,
+        "distance": 1.9,
+        "angle": 0.2
+      },
+      "bytes": 146782,
+      "sha256": "75f435760c0fee9bace7833f2258080870d49801cf23ad8d02bda2b8c3f0fa82",
+      "encoding": "WebP quality 88 from browser PNG"
+    },
+    {
+      "file": "assets/curatorial-home/painted-face.webp",
+      "width": 1400,
+      "height": 1200,
+      "detail": {
+        "id": "jing-red",
+        "y": 1.2,
+        "targetY": 1.16,
+        "distance": 2.25,
+        "angle": -0.16
+      },
+      "bytes": 132674,
+      "sha256": "7b3cf2f150943d7fee288ae72642a8f475bd0148673f073f1f2f9d3ca858c8a9",
+      "encoding": "WebP quality 88 from browser PNG"
+    },
+    {
+      "file": "assets/curatorial-home/costume.webp",
+      "width": 1200,
+      "height": 1400,
+      "detail": {
+        "id": "sheng",
+        "y": 0.7,
+        "targetY": 0.44,
+        "distance": 1.6,
+        "angle": 0.27
+      },
+      "bytes": 112410,
+      "sha256": "7316b9e7efefccd47aaa4d3d779297b636e5316de5537c132565f1e309badcbe",
+      "encoding": "WebP quality 88 from browser PNG"
+    }
+  ],
+  "studio": {
+    "file": "assets/curatorial-home/studio.webp",
+    "bytes": 66284,
+    "sha256": "977759e063d2f263a2088d9b95f1674e9ccbdb7d144bd9f854850b8ffc8c0d62",
+    "method": "Actual local Edge screenshot of full Studio Material Lab with public sheng.glb imported into isolated workspace; no AI service called",
+    "viewport": {
+      "width": 1640,
+      "height": 962
+    },
+    "clip": {
+      "x": 240,
+      "y": 62,
+      "width": 1400,
+      "height": 900
+    }
+  },
+  "rights": "Existing model artwork ownership is unchanged. Software licenses do not grant artwork rights."
+}

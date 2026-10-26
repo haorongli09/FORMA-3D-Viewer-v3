@@ -426,7 +426,7 @@ function boot() {
       // 启动台「导入模型」走与侧栏同一条真实导入链路
       onImportFiles: (files) => doImport(files),
     }),
-    { title: () => 'FORMA V5 · 琼剧数字五相' });
+    { title: () => '琼剧五相 · FORMA 数字展览' });
 
   // Gallery / Studio 是「模式」而非一次性页面：实例只构建一次并复用，
   // 否则 ?work=<id> 这类不同 cacheKey 会各自再建一份观展面板（重复 DOM）。
