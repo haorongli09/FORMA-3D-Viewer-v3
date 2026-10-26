@@ -93,9 +93,15 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
   sidebar.insertBefore(tree.node,sidebar.querySelector('.sidebar-body'));
   tree.node.addEventListener('click',e=>{if(e.target.closest('[data-asset], [data-version]'))sidebar.classList.remove('st-mobile-open');});
   inspectorBody.prepend(labs.node);
-  // The same scene controls return here after leaving Gallery; no duplicate state.
-  const scenePane = labs.node.querySelector('.st-pane[data-pane="scene"]');
-  for (const section of inspectorBody.querySelectorAll(':scope > details.sect')) scenePane.append(section);
+  // Scene controls stay below every Lab; Gallery borrows and returns these same nodes.
+  const sceneControls = el('section', { class: 'st-scene-controls', 'aria-label': '灯光与视图', hidden: true },
+    el('h3', { class: 'st-scene-heading' }, '灯光与视图'));
+  const sceneSections = new Set([
+    $('lightModes').closest('details'), $('viewPresets').closest('details'),
+    ...inspectorBody.querySelectorAll(':scope > details.sect'),
+  ]);
+  for (const section of sceneSections) sceneControls.append(section);
+  labs.node.after(sceneControls);
 
   // Dock 折叠 / 展开：交给布局系统，保证折叠后展开入口（头部）始终可见
   const dockCollapse = dock.node.querySelector('#stDockCollapse');
@@ -261,6 +267,7 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
       toolbar.node.hidden = false;
       tree.node.hidden = false;
       labs.node.hidden = false;
+      sceneControls.hidden = false;
       dock.node.hidden = false;
       tree.refreshAll();
       labs.update();
@@ -282,6 +289,7 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
       toolbar.node.hidden = true;
       tree.node.hidden = true;
       labs.node.hidden = true;
+      sceneControls.hidden = true;
       dock.node.hidden = true;
       if (ui?.compareBar) ui.compareBar.hidden = true;
       // 退出 Studio 时不销毁 CompareRig（用户可能回来看），但把模型交还 Viewer

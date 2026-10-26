@@ -1,0 +1,192 @@
+{
+  "base": "bcdbd151bfb0c20b3c1d018f0fd11b3f75e9a98a",
+  "created": "2026-10-26",
+  "method": "Actual browser rendering using existing src/core/viewer.js, original catalogue GLBs, original material mode, Neutral tone mapping, exposure 1, unchanged geometry and texture files. No AI-generated imagery. New catalogue-only images; assets/thumbs unchanged.",
+  "light": {
+    "mode": "studio",
+    "key": 2.2,
+    "fill": 0.8,
+    "rim": 1.25,
+    "hemi": 0.35,
+    "shadowOpacity": 0.26,
+    "contactAO": 0.35
+  },
+  "render": {
+    "antialias": true,
+    "dpr": 1,
+    "shadowMap": 2048,
+    "shadow": "PCF",
+    "grid": false,
+    "plinth": true,
+    "bloom": false,
+    "background": "charcoal",
+    "image": "WebP quality 92"
+  },
+  "records": [
+    {
+      "id": "sheng",
+      "file": "./assets/portfolio-v1/sheng.glb",
+      "camera": {
+        "yaw": 1.62,
+        "pitch": 0.14,
+        "distance": 3.330484251208681,
+        "target": [
+          0,
+          0.6202967737284575,
+          0
+        ],
+        "fov": 38
+      },
+      "projectedBounds": {
+        "min": [
+          -0.8061305264891302,
+          -0.860001515793376
+        ],
+        "max": [
+          0.8057764108626999,
+          0.8599998378782729
+        ]
+      },
+      "sourceSha256": "59105b4e00f71e0e264bb4e8de28531f37709fd841b82d7eb37027308161dbb7",
+      "output": {
+        "file": "assets/collection-v2/sheng.webp",
+        "width": 800,
+        "height": 1000,
+        "bytes": 59852,
+        "sha256": "da6aa9d031d3870ae4f0127bed8dd2300cb9770aa44a9a3c41873803c29f08bd"
+      }
+    },
+    {
+      "id": "dan",
+      "file": "./assets/portfolio-v1/dan.glb",
+      "camera": {
+        "yaw": 1.72,
+        "pitch": 0.14,
+        "distance": 3.3569589681808414,
+        "target": [
+          0,
+          0.619446683254175,
+          0
+        ],
+        "fov": 38
+      },
+      "projectedBounds": {
+        "min": [
+          -0.8220554755681404,
+          -0.8600017640169463
+        ],
+        "max": [
+          0.8222667011336714,
+          0.859999795610495
+        ]
+      },
+      "sourceSha256": "7f7757dfc2a565119ae4b6cb7171a2b88335bac4130a3c26d8fbae91a2140e9b",
+      "output": {
+        "file": "assets/collection-v2/dan.webp",
+        "width": 800,
+        "height": 1000,
+        "bytes": 87548,
+        "sha256": "98cbbc7a530d5823fec688b5430200da039b40987b0b9336d70d79f6baff23a2"
+      }
+    },
+    {
+      "id": "jing-red",
+      "file": "./assets/portfolio-v1/jing-red.glb",
+      "camera": {
+        "yaw": 1.62,
+        "pitch": 0.14,
+        "distance": 3.308414764433969,
+        "target": [
+          0,
+          0.6557235702302336,
+          0
+        ],
+        "fov": 38
+      },
+      "projectedBounds": {
+        "min": [
+          -0.7050346415407333,
+          -0.8600005448435927
+        ],
+        "max": [
+          0.7051854491912466,
+          0.8599998681785649
+        ]
+      },
+      "sourceSha256": "5cf85470b1770825f583c006d17b1b23d39cdd1fbdf2e05d32e6150fc996ae7d",
+      "output": {
+        "file": "assets/collection-v2/jing-red.webp",
+        "width": 800,
+        "height": 1000,
+        "bytes": 78110,
+        "sha256": "5e6fa2aa38ea63db2f0e18c2aac4df0a5f6806acdda7ed13ae2d61e69632c14e"
+      }
+    },
+    {
+      "id": "jing-yellow",
+      "file": "./assets/portfolio-v1/jing-yellow.glb",
+      "camera": {
+        "yaw": 1.48,
+        "pitch": 0.14,
+        "distance": 3.3080359568761875,
+        "target": [
+          0,
+          0.6583572690465104,
+          0
+        ],
+        "fov": 38
+      },
+      "projectedBounds": {
+        "min": [
+          -0.6982126099287183,
+          -0.8600005105435706
+        ],
+        "max": [
+          0.6984742259205002,
+          0.8599998667172328
+        ]
+      },
+      "sourceSha256": "5025b50572f728f74f53ed97d623fc12ac1e808fc8842765f812e9ce396b0d87",
+      "output": {
+        "file": "assets/collection-v2/jing-yellow.webp",
+        "width": 800,
+        "height": 1000,
+        "bytes": 56744,
+        "sha256": "c743643399e8c313fce4003340ce8e72a7113ee00bea0964658ae782bbcf7bb2"
+      }
+    },
+    {
+      "id": "jing-white",
+      "file": "./assets/portfolio-v1/jing-white.glb",
+      "camera": {
+        "yaw": 1.45,
+        "pitch": 0.14,
+        "distance": 3.3060903236128256,
+        "target": [
+          0,
+          0.6410357395759047,
+          0
+        ],
+        "fov": 38
+      },
+      "projectedBounds": {
+        "min": [
+          -0.7405848111706916,
+          -0.860000788701675
+        ],
+        "max": [
+          0.7406312230725723,
+          0.859999878612029
+        ]
+      },
+      "sourceSha256": "0eb0df82e42479cecc1eb75ebe362af54444340c33f9433242e9b32e8c8b454b",
+      "output": {
+        "file": "assets/collection-v2/jing-white.webp",
+        "width": 800,
+        "height": 1000,
+        "bytes": 55394,
+        "sha256": "ccf8094154d6487d427aae85cf68e61022ae5aadbe727666f784686c35dcf09d"
+      }
+    }
+  ]
+}

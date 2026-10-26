@@ -2,12 +2,12 @@
 import {el} from '../utils/dom.js';
 
 export function createBrandPresentation(){
-  const trigger=el('button',{class:'v5-brand-presentation',type:'button','aria-haspopup':'dialog'},'品牌动态 ↗');
+  const trigger=el('button',{class:'v5-brand-presentation',type:'button','aria-haspopup':'dialog'},'标识动效 ↗');
   const host=el('div',{class:'v5-brand-motion-host'});
   const status=el('p',{class:'v5-brand-motion-status',role:'status'});
   const replay=el('button',{class:'v5-btn',type:'button'},'播放一次');
   const pause=el('button',{class:'v5-btn',type:'button',disabled:true},'暂停');
-  const close=el('button',{class:'v5-btn',type:'button','aria-label':'关闭品牌动态'},'关闭');
+  const close=el('button',{class:'v5-btn',type:'button','aria-label':'关闭标识动效'},'关闭');
   const dialog=el('dialog',{class:'v5-brand-dialog',id:'brandPresentation',hidden:true,'aria-label':'FORMA · Spatial Construction V2'},
     el('div',{class:'v5-brand-motion-head'},el('span',{},'FORMA · Spatial Construction V2'),close),
     host,el('div',{class:'v5-brand-motion-controls'},replay,pause),status);
@@ -24,7 +24,7 @@ export function createBrandPresentation(){
   function closeDialog(){ticket++;player?.destroy();player=null;dialog.close();dialog.hidden=true;staticFrame();}
   async function play(){
     if(reduce.matches||!dialog.open)return;
-    const current=++ticket;replay.disabled=true;status.textContent='正在载入品牌动态…';
+    const current=++ticket;replay.disabled=true;status.textContent='正在载入标识动效…';
     try{
       await import('../../assets/brand/motion-v2/geometry.js');
       await import('../../assets/brand/motion-v2/motion.js');
@@ -35,7 +35,7 @@ export function createBrandPresentation(){
         pause.disabled=!p.playing;status.textContent=p.playing?'Spatial Construction · 播放中':p.time>=p.duration?'播放完成':'已暂停';
       }});
       player.replay();replay.disabled=false;
-    }catch{if(current===ticket){staticFrame();status.textContent='动态暂不可用，已保留静态标识。';}}
+    }catch{if(current===ticket){staticFrame();status.textContent='标识动效暂不可用，已保留静态标识。';}}
   }
   trigger.addEventListener('click',()=>{staticFrame();dialog.hidden=false;dialog.showModal();close.focus();void play();});
   replay.addEventListener('click',play);pause.addEventListener('click',()=>player?.pause());

@@ -3,12 +3,12 @@
   "entry": "index.html",
   "edition": "showcase",
   "totals": {
-    "files": 110,
-    "bytes": 32598177,
+    "files": 115,
+    "bytes": 32942168,
     "byKind": {
-      "html-link": 6,
-      "runtime-asset": 20,
-      "module": 76,
+      "html-link": 7,
+      "runtime-asset": 25,
+      "module": 75,
       "provenance": 1,
       "entry": 2,
       "preview": 2,
@@ -45,6 +45,36 @@
       "kind": "module",
       "bytes": 7695,
       "sha256": "27bc23fef49038ec"
+    },
+    {
+      "path": "assets/collection-v2/dan.webp",
+      "kind": "runtime-asset",
+      "bytes": 87548,
+      "sha256": "98cbbc7a530d5823"
+    },
+    {
+      "path": "assets/collection-v2/jing-red.webp",
+      "kind": "runtime-asset",
+      "bytes": 78110,
+      "sha256": "5e6fa2aa38ea63db"
+    },
+    {
+      "path": "assets/collection-v2/jing-white.webp",
+      "kind": "runtime-asset",
+      "bytes": 55394,
+      "sha256": "ccf8094154d6487d"
+    },
+    {
+      "path": "assets/collection-v2/jing-yellow.webp",
+      "kind": "runtime-asset",
+      "bytes": 56744,
+      "sha256": "c743643399e8c313"
+    },
+    {
+      "path": "assets/collection-v2/sheng.webp",
+      "kind": "runtime-asset",
+      "bytes": 59852,
+      "sha256": "da6aa9d031d3870a"
     },
     {
       "path": "assets/curatorial-home/costume.webp",
@@ -163,8 +193,8 @@
     {
       "path": "index.html",
       "kind": "entry",
-      "bytes": 20150,
-      "sha256": "d42afc6c95b329e3"
+      "bytes": 20208,
+      "sha256": "797b9d3dd4fb66dd"
     },
     {
       "path": "local-http.mjs",
@@ -295,32 +325,26 @@
     {
       "path": "src/pages/collection.js",
       "kind": "module",
-      "bytes": 1963,
-      "sha256": "e87f5cfac94325c6"
+      "bytes": 3082,
+      "sha256": "398d095f02bc9fe6"
     },
     {
       "path": "src/pages/exhibitionScene.js",
       "kind": "module",
-      "bytes": 4727,
-      "sha256": "6777fc943bfed873"
+      "bytes": 4809,
+      "sha256": "f13b8daf50437a16"
     },
     {
       "path": "src/pages/home.js",
       "kind": "module",
-      "bytes": 6934,
-      "sha256": "5b2df6148c1e7434"
+      "bytes": 6987,
+      "sha256": "df524cd441dfa13a"
     },
     {
       "path": "src/pages/home3d.js",
       "kind": "module",
-      "bytes": 4251,
-      "sha256": "29f05b72bb394c55"
-    },
-    {
-      "path": "src/pages/studioInvite.js",
-      "kind": "module",
-      "bytes": 589,
-      "sha256": "46b86e2ef11a77b3"
+      "bytes": 4318,
+      "sha256": "669119ecc4fd4a01"
     },
     {
       "path": "src/pages/studioShowcase.js",
@@ -385,8 +409,8 @@
     {
       "path": "src/studio/panes.js",
       "kind": "module",
-      "bytes": 30321,
-      "sha256": "9e4f322bfa97a3cb"
+      "bytes": 30199,
+      "sha256": "d5925739354a3ac1"
     },
     {
       "path": "src/studio/toolbar.js",
@@ -403,8 +427,8 @@
     {
       "path": "src/studio/ui.js",
       "kind": "module",
-      "bytes": 13550,
-      "sha256": "4f83842e83c26ee6"
+      "bytes": 13916,
+      "sha256": "5834e60b147797df"
     },
     {
       "path": "src/ui/brand.js",
@@ -415,8 +439,8 @@
     {
       "path": "src/ui/brandMotion.js",
       "kind": "module",
-      "bytes": 3635,
-      "sha256": "4211a108af90d93a"
+      "bytes": 3641,
+      "sha256": "bade290d135b4682"
     },
     {
       "path": "src/ui/chrome.js",
@@ -491,16 +515,22 @@
       "sha256": "440d3e0294f84832"
     },
     {
+      "path": "styles/collection.css",
+      "kind": "html-link",
+      "bytes": 4883,
+      "sha256": "9428c6266cb18b1a"
+    },
+    {
       "path": "styles/curatorial-home.css",
       "kind": "html-link",
-      "bytes": 10209,
-      "sha256": "e1678042000fd9bc"
+      "bytes": 10340,
+      "sha256": "e108115c703fc068"
     },
     {
       "path": "styles/studio.css",
       "kind": "html-link",
-      "bytes": 44384,
-      "sha256": "5a7cd334892c7525"
+      "bytes": 44673,
+      "sha256": "41e5446f441fe68d"
     },
     {
       "path": "styles/tokens.css",
