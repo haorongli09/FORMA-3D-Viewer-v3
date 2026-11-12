@@ -1,4 +1,18 @@
-# 第三阶段技术来源与兼容性
+# 技术来源与兼容性
+
+## 2026-11-12 观看质量候选
+
+本轮未增加依赖、第三方素材或修改 vendored 代码，仍使用项目 Three.js 0.186.1 / MIT。实际运行 Node 24.22.0、Windows Edge 157.0.4341.42、RTX 4060 Laptop。下表区分采用与未验证，不把参考页面的品牌或艺术素材纳入交付。
+
+| 参考 | 解决的问题 / FORMA 的对应问题 / 实际采用 |
+|---|---|
+| [Three.js OrbitControls 官方 API](https://threejs.org/docs/pages/OrbitControls.html)及本地 r186 实现 | 自动旋转与阻尼更新、键盘旋转和停止渲染；详情原先持续运行且无明显暂停/复位；复用现有 controls，增加状态控件与按需渲染，没有新查看器库。 |
+| [model-viewer 加载示例](https://modelviewer.dev/examples/loading/)与[官方文档](https://modelviewer.dev/docs/index.html) | 海报、加载、可恢复错误的分离；FORMA 详情失败只有报错与持续骨架；采用真实缩略图 + 载入状态 + 原位重试。官方示例网页已尝试真实浏览器按钮，但模型可见等待超时，未声称实测其三维交互。仅借鉴公开文档模式，无资源/源码复制。 |
+| [Rijksmuseum 藏品浏览](https://www.rijksmuseum.nl/en/collection) | 藏品与返回路径的持续可发现性；详情缺明确返回与底部仍用机器 ID；实际打开藏品页和检视其导航/信息层级，保留 FORMA 已有视觉并补清楚的控制/返回名称。大图未成功加载，不作为其画质/缩放体验已经验证的依据。 |
+
+已按项目要求查看 awesome 与 awesome-selfhosted 目录；现有 Three.js 足够解决这批问题，没有引入新的开源项目。Product Design 的真实页面审计方法用于故障与层级检查。Figma 仅进行了连接/账号只读核查（Starter / View），MagicPath 仅查询额度；本轮没有使用它们生成设计，也没有上传私人资料或消费生成额度。明确问题直接在隔离原生工程内实现并以真实页面前后验证。
+
+## 历史：第三阶段
 
 未增加新的生产依赖，继续使用锁文件内的 Three.js 0.186.1（MIT）、glTF Transform 4.5.1（MIT）、meshoptimizer 1.3.0（MIT）、Sharp 0.35.5（Apache-2.0）、Khronos glTF Validator 2.0.0-dev.3.10（Apache-2.0）。测试模型与美术资源许可单独记录于 `test-assets/licensed/README.md`；软件库许可不推定覆盖任意艺术素材。
 

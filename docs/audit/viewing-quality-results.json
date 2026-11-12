@@ -1,0 +1,298 @@
+{
+  "date": "2026-11-12",
+  "base": "bb756c97738c56226bc955422910a6806b82028b",
+  "branch": "feature/codex-v5-viewing-quality",
+  "environment": {
+    "node": "v24.22.0",
+    "browser": "Edg/157.0.4341.42",
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "desktop": [
+      1366,
+      768
+    ],
+    "url": "http://127.0.0.1:5282/#/gallery?work=sheng",
+    "mobileDesign": "Deferred until desktop approval",
+    "externalAI": "Not invoked"
+  },
+  "ui": {
+    "checks": [
+      "home renders all five real figures",
+      "Space activates focused Hero button instead of hidden Gallery",
+      "collection has five detail links",
+      "sheng real detail and geometry report",
+      "sheng pause stops continuous rendering",
+      "sheng keyboard changes actual rendered view",
+      "sheng Gallery identity matches requested detail",
+      "sheng detail canvas released on leaving",
+      "dan real detail and geometry report",
+      "dan pause stops continuous rendering",
+      "dan keyboard changes actual rendered view",
+      "dan Gallery identity matches requested detail",
+      "dan detail canvas released on leaving",
+      "jing-red real detail and geometry report",
+      "jing-red pause stops continuous rendering",
+      "jing-red keyboard changes actual rendered view",
+      "jing-red Gallery identity matches requested detail",
+      "jing-red detail canvas released on leaving",
+      "jing-yellow real detail and geometry report",
+      "jing-yellow pause stops continuous rendering",
+      "jing-yellow keyboard changes actual rendered view",
+      "jing-yellow Gallery identity matches requested detail",
+      "jing-yellow detail canvas released on leaving",
+      "jing-white real detail and geometry report",
+      "jing-white pause stops continuous rendering",
+      "jing-white keyboard changes actual rendered view",
+      "jing-white Gallery identity matches requested detail",
+      "jing-white detail canvas released on leaving",
+      "Gallery settings opens with keyboard and no modal shade",
+      "live reduced-motion preference pauses detail",
+      "reduced-motion detail remains keyboard operable",
+      "browser Back and Forward preserve independent collection route",
+      "detail refresh and reentry render the selected work",
+      "slow real GLB has a visible poster and honest loading state",
+      "failure ends skeleton and offers retry",
+      "keyboard retry loads actual model without route reload",
+      "lost WebGL context can recover through same retry",
+      "/ at 1440 has no horizontal overflow",
+      "/works at 1440 has no horizontal overflow",
+      "/work/dan at 1440 has no horizontal overflow",
+      "/gallery?work=dan at 1440 has no horizontal overflow",
+      "/studio?demo=prism at 1440 has no horizontal overflow",
+      "/ at 390 has no horizontal overflow",
+      "/works at 390 has no horizontal overflow",
+      "/work/dan at 390 has no horizontal overflow",
+      "wheel over detail scrolls the page",
+      "/gallery?work=dan at 390 has no horizontal overflow",
+      "/studio?demo=prism at 390 has no horizontal overflow",
+      "aether live playground selection is consistent",
+      "flux live playground selection is consistent",
+      "prism live playground selection is consistent",
+      "home returns after Studio with no exceptions"
+    ],
+    "errors": [],
+    "metrics": {
+      "sheng": {
+        "pausedDrawsOver500ms": 0
+      },
+      "dan": {
+        "pausedDrawsOver500ms": 0
+      },
+      "jing-red": {
+        "pausedDrawsOver500ms": 0
+      },
+      "jing-yellow": {
+        "pausedDrawsOver500ms": 0
+      },
+      "jing-white": {
+        "pausedDrawsOver500ms": 0
+      }
+    },
+    "device": "Installed desktop Edge; mobile emulation only, no physical phone."
+  },
+  "gallery": {
+    "checks": [
+      "cached figurine actually visible after Studio return",
+      "failed selection preserves actual title, selection and URL",
+      "retry switches to requested real figurine",
+      "late failure cannot dismiss newer loading state",
+      "newest request owns Gallery model and route",
+      "late failed request cannot show Gallery error on homepage",
+      "reentry succeeds after cancelled request",
+      "Escape closes focused help dialog",
+      "no uncaught browser exceptions"
+    ],
+    "errors": []
+  },
+  "studio": {
+    "checks": [
+      "aether actual material preview changes",
+      "aether lighting stays accessible with Material Lab",
+      "aether actual GLB matches live geometry and validates",
+      "flux actual material preview changes",
+      "flux lighting stays accessible with Material Lab",
+      "flux actual GLB matches live geometry and validates",
+      "prism actual material preview changes",
+      "prism lighting stays accessible with Material Lab",
+      "prism actual GLB matches live geometry and validates",
+      "real figurine analysis matches viewport",
+      "material preview is clearly unsaved",
+      "save creates verified new version and real comparison",
+      "export uses saved version",
+      "reimport restores edited material and original triangle count",
+      "original asset bytes unchanged",
+      "converted experiment supports real geometry processing",
+      "unpublished experiments stay out of Gallery",
+      "no browser exceptions or paid AI calls"
+    ],
+    "errors": [],
+    "assets": [
+      {
+        "name": "Aether Core",
+        "version": 0,
+        "tris": 52864,
+        "meshes": 25,
+        "validationErrors": 0,
+        "validationWarnings": 0
+      },
+      {
+        "name": "Flux Sculpture",
+        "version": 0,
+        "tris": 40528,
+        "meshes": 4,
+        "validationErrors": 0,
+        "validationWarnings": 0
+      },
+      {
+        "name": "Prism Array",
+        "version": 0,
+        "tris": 13172,
+        "meshes": 11,
+        "validationErrors": 0,
+        "validationWarnings": 0
+      }
+    ],
+    "ai": "Unavailable model service simulated; no external AI invoked."
+  },
+  "launcher": {
+    "checks": [
+      "front conflict exits before starting or opening another checkout",
+      "back conflict exits before starting or opening another checkout",
+      "invalid configuration fails before spawning services"
+    ]
+  },
+  "static": {
+    "pack": "D:\\haorongli09\\FORMA-3D-Viewer-琼剧五手办版\\FORMA-3D-Viewer-v3-viewing-quality\\test-out\\viewing-quality\\static-candidate",
+    "reusedCandidate": true,
+    "desktopOnly": true,
+    "pass": 44,
+    "fail": 0,
+    "failures": []
+  },
+  "calibration": {
+    "conditions": "512x512, DPR 1, hardware MSAA, identical normalized geometry/camera, authored material, no bloom/shadows/stage, black background; renderer profiles compared.",
+    "models": [
+      {
+        "id": "sheng",
+        "meanChannelDelta": 1.0268403232852774
+      },
+      {
+        "id": "dan",
+        "meanChannelDelta": 0.8040983410172949
+      },
+      {
+        "id": "jing-red",
+        "meanChannelDelta": 0.5216329481901221
+      },
+      {
+        "id": "jing-yellow",
+        "meanChannelDelta": 1.4292565316500088
+      },
+      {
+        "id": "jing-white",
+        "meanChannelDelta": 1.0753318976542323
+      }
+    ]
+  },
+  "integrity": {
+    "brand": [
+      {
+        "file": "lockup-nav-ivory.svg",
+        "matches": true
+      },
+      {
+        "file": "lockup-ivory.svg",
+        "matches": true
+      },
+      {
+        "file": "favicon.svg",
+        "matches": true
+      },
+      {
+        "file": "motion-v2/geometry.js",
+        "matches": true
+      },
+      {
+        "file": "motion-v2/motion.js",
+        "matches": true
+      }
+    ],
+    "trackedPrivatePaths": [],
+    "credentialPatternMatches": [],
+    "scope": "Filename and common credential patterns in tracked text files, not an exhaustive security audit."
+  },
+  "references": [
+    {
+      "name": "model-viewer",
+      "url": "https://modelviewer.dev/examples/loading/",
+      "notVerified": "Waiting failed: 20000ms exceeded"
+    },
+    {
+      "name": "rijksmuseum",
+      "url": "https://www.rijksmuseum.nl/en/collection",
+      "opened": "https://www.rijksmuseum.nl/en/collection/object/The-Threatened-Swan--22040f90565e730131983a44a85b989f",
+      "title": "The Threatened Swan - Rijksmuseum",
+      "links": [
+        {
+          "text": "The Threatened Swan",
+          "url": "https://www.rijksmuseum.nl/en/collection/object/The-Threatened-Swan--22040f90565e730131983a44a85b989f"
+        },
+        {
+          "text": "",
+          "url": "https://www.rijksmuseum.nl/en/collection/object/The-Milkmaid--42dd0e658c2979aec8e144d2357c55c0"
+        },
+        {
+          "text": "",
+          "url": "https://www.rijksmuseum.nl/en/collection/object/Still-Life-with-Flowers-in-a-Glass-Vase--9f1ca72cf761e1764fe22a5516b46ecc"
+        },
+        {
+          "text": "",
+          "url": "https://www.rijksmuseum.nl/en/collection/object/The-Threatened-Swan--22040f90565e730131983a44a85b989f"
+        },
+        {
+          "text": "",
+          "url": "https://www.rijksmuseum.nl/en/collection/object/Still-Life-with-Asparagus--a10d24c9b6d2774e912db7afe05fb4ff"
+        },
+        {
+          "text": "",
+          "url": "https://www.rijksmuseum.nl/en/collection/object/The-Night-Watch-Militia-Company-of-District-II-under-the-Command-of-Captain-Frans-Banninck-Cocq--3137deb45cd7765f9a76084a16c99544"
+        },
+        {
+          "text": "",
+          "url": "https://www.rijksmuseum.nl/en/collection/object/Poster-for-Delft-Salad-Oil--ae832e88fb6f53506d08db16cfd2d6ef"
+        },
+        {
+          "text": "",
+          "url": "https://www.rijksmuseum.nl/en/collection/object/Plaque-with-an-Italianate-Landscape--1a40526817eb536e225e2254a1f92643"
+        }
+      ],
+      "headings": [
+        "The Threatened Swan",
+        "Discover more",
+        "Identification",
+        "Creation",
+        "Material and technique",
+        "This work is about",
+        "Acquisition and rights",
+        "Documentation",
+        "Related objects",
+        "Persistent URL",
+        "Questions?",
+        "Visitor information"
+      ]
+    }
+  ],
+  "screenshots": {
+    "before-detail-failed.png": "before-detail-failed.png",
+    "after-detail-retry.png": "acceptance/detail-retry.png",
+    "after-detail-desktop.png": "detail-final-1366.png",
+    "before-gallery-return.png": "before-gallery-return.png",
+    "after-gallery-return.png": "gallery-recovery/gallery-return.png",
+    "after-gallery-settings.png": "gallery-final-1366.png"
+  },
+  "limitations": [
+    "Mobile design deferred by user; previous 390px desktop emulation is regression evidence only.",
+    "No physical phone, Safari, screen reader, long stress test or external AI validation.",
+    "Remaining face facets were diagnosed, not remodeled.",
+    "Initial test-selector and legacy 500px-height failures remain in test-out; only final run records above are cited."
+  ]
+}

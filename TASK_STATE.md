@@ -1,5 +1,17 @@
 # TASK_STATE — FORMA V5
 
+## 当前接续：2026-11-12 电脑端观看候选（待用户审阅）
+
+目标已更新为用户附件 `485132d4-6d86-49a1-a0dd-520ff04c9048/goal-objective.md`。用户追加顺序：先确定电脑端设计，再制作手机端；暂不开展手机专门设计，已做的窄屏检查仅是回归证据。允许在真实功能基础上适当美化 Studio。
+
+独立工作区 `FORMA-3D-Viewer-v3-viewing-quality`，分支 `feature/codex-v5-viewing-quality`，从用户选定候选 `bb756c97738c56226bc955422910a6806b82028b` 创建。本地 main / 远程 main 仍为 `0b7c3d0`；未合并、未推送。旧工作区、原始模型和私人资产保持不动。本工作区使用新建隔离资产数据，复用已安装依赖。
+
+代码提交 `9f22c33863e7a417de08a44fd0682d0d8673e4e8`：详情真实加载预览/重试、暂停/复位/键盘观察、静止后停止渲染；快捷键保留按钮行为；Gallery 从 Studio 返回时恢复缓存模型可见性；失败选择保持实际作品、地址和选中状态一致，迟到请求不覆盖新状态；启动器拒绝占用端口，避免打开其他工程。
+
+本轮真实桌面 Edge 检查覆盖首页、五件详情与 Gallery、三个实验对象，以及隔离 GLB 的分析/材质保存/比较/导出/重导入。独立静态包已验证，Studio 为明确介绍页。固定机位五件详情/Gallery 校准通过；局部面片仍存在，未改模型。证据和限制见 [观看质量阶段记录](docs/VIEWING-QUALITY.md)；机器结果 `docs/audit/viewing-quality-results.json`，六张前后截图 `docs/evidence/viewing-quality/`。旧报告的通过数量不作为本轮结果。
+
+运行入口 `http://127.0.0.1:5282/#/`（本工作区），后端 8882，AI 离线。候选交付目录 `D:\FORMA-deliveries\2026-11-12-viewing-quality`；包的实际来源见包内 SOURCE.json。下一步先让用户确认电脑端效果；手机专门设计等用户明确电脑端设计后再做。未合并 main、未推送、未部署，不把本轮修复等同于用户最终视觉验收。
+
 ## 最新接续：2026-10-27 Technical Playground
 
 基于图录候选 185c636，独立分支 feature/codex-v5-studio-playground。三件程序化模型已进入 Studio 实时实验 → 经校验转换 GLB → 原有资产处理流程；Gallery 默认仅正式作品与主动确认发布的资产。实际验证、运行入口、限制和回退见 [TECHNICAL-PLAYGROUND.md](docs/TECHNICAL-PLAYGROUND.md)。后文保留历史记录，其“批准/通过”不替代本轮用户验收。

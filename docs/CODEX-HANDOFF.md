@@ -1,5 +1,15 @@
 # CODEX-HANDOFF — 当前工程交接
 
+## 2026-11-12 当前接续
+
+有效候选工作区为 `D:\haorongli09\FORMA-3D-Viewer-琼剧五手办版\FORMA-3D-Viewer-v3-viewing-quality`，分支 `feature/codex-v5-viewing-quality`；运行代码 `9f22c33863e7a417de08a44fd0682d0d8673e4e8`，基于用户选定 `bb756c97738c56226bc955422910a6806b82028b`。当前入口 5282/8882，离线 AI、独立数据。先读 [阶段记录](VIEWING-QUALITY.md) 和 TASK_STATE.md 当前段。
+
+详情操作与失败恢复、Gallery 缓存隐藏和异步加载状态、启动器端口误用已修复并实际验证。三个实验对象、真实 GLB 材质保存/比较/导出/重导入、独立静态包与 A/V2 已复测。原模型和私人数据未改；面片问题仅诊断，未宣称修复。电脑端候选等待用户审阅，手机专门设计延期到电脑端确定后。没有合并 main、推送或公开部署。
+
+下面为历史交接原文；其工作区、版本、环境和通过数量不代表当前状态。
+
+## 2026-10-24 历史交接
+
 2026-10-24：当前发布前收尾基线为实际本地/远程一致的 `c22c14e`，工作分支 `feature/codex-v5-release-closeout`。当前交付以 [发布前收尾报告](RELEASE-CLOSEOUT.md) 为准。上一轮已完成批准的 UX 与正式 A/V2 接入。历史接入详情见 [设计接入验收](DESIGN-INTEGRATION.md)、[Logo 接入约定](LOGO-INTEGRATION.md) 与 [剩余问题](../KNOWN-ISSUES.md) 为准。[RC1 作品集验收](RC1-PORTFOLIO-ACCEPTANCE.md)、第三阶段 [品质报告](V5-QUALITY.md)、阶段 2 [生产闭环记录](V5-PRODUCTION-WORKFLOW.md) 与第一轮审计保留追溯。
 
 ## Git 与资产
