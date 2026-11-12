@@ -31,10 +31,11 @@ try{
  await goto('/');
  await p.waitForSelector('.cur-stage[data-model-state="ready"]');
  check('home renders all five real figures',await p.$eval('.cur-stage',e=>e.dataset.figures==='5'));
- // Use the actual visible motion button even if a later style renames it.
- await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&b.textContent.includes('暂停动态')).focus());
+ // Hero's motion toggle was removed by request; keep native Space coverage on contact.
+ await p.focus('#contactBlock summary');
  await p.keyboard.press('Space');
- check('Space activates focused Hero button instead of hidden Gallery',await p.$eval('.cur-motion',b=>b.getAttribute('aria-pressed')==='true'));
+ check('Space opens focused contact instead of hidden Gallery',await p.$eval('#contactBlock',e=>e.open));
+ await p.evaluate(()=>{document.activeElement.blur();window.scrollTo({top:0,behavior:'instant'});});
  await p.screenshot({path:path.join(OUT,'home.png')});
  await goto('/works');
  check('collection has five detail links',await p.$$eval('a[href^="#/work/"]',es=>new Set(es.filter(e=>e.getClientRects().length).map(e=>e.hash)).size===5));

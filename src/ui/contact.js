@@ -4,6 +4,7 @@
 import { el, toast } from '../utils/dom.js';
 
 export const CONTACT_EMAILS = ['haorongli09@outlook.com', 'haorongli09@gmail.com'];
+const WECHAT = 'haorongli09';
 
 // 复制文本：优先用异步剪贴板 API，失败时退回 execCommand。
 // 回退不是装饰——file://、无窗口焦点的自动化环境、部分旧浏览器都会拒绝
@@ -44,7 +45,7 @@ async function copyText(text, btn) {
       copyTimers.set(btn, setTimeout(() => { btn.textContent = '复制'; }, 1600));
     }
   } else {
-    toast('复制未成功，请手动选中邮箱地址后按 Ctrl+C', 'warn', 4000);
+    toast('复制未成功，请手动选中联系方式后按 Ctrl+C', 'warn', 4000);
   }
   return done;
 }
@@ -61,5 +62,9 @@ export function createContactBlock({ id = 'contactBlock' } = {}) {
     ));
   }
 
+  const copyWechat=el('button',{class:'v5-contact-copy',type:'button','aria-label':`复制微信号 ${WECHAT}`,'aria-live':'polite'},'复制');
+  copyWechat.addEventListener('click',()=>copyText(WECHAT,copyWechat));
+  list.append(el('div',{class:'v5-contact-row v5-contact-wechat'},
+    el('div',{},el('span',{class:'v5-contact-label'},'WeChat / 微信'),el('span',{class:'v5-contact-mail'},WECHAT)),copyWechat));
   return el('details', { class: 'v5-contact', id }, el('summary', {}, '联系'), list);
 }

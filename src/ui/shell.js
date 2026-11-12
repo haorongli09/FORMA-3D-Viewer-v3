@@ -39,6 +39,21 @@ export function buildV5Shell({ version = 'V5' } = {}) {
   });
 
   const topbar = el('header', { class: 'v5-topbar' }, brand, toggle, nav);
+  let lastY=window.scrollY,direction=0,travel=0;
+  window.addEventListener('scroll',()=>{
+    const y=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-innerHeight));
+    const delta=y-lastY;lastY=y;
+    if(!topbar.classList.contains('is-scroll-nav')||y<=topbar.offsetHeight){
+      topbar.classList.remove('is-nav-hidden');direction=0;travel=0;return;
+    }
+    if(!delta)return;
+    const nextDirection=Math.sign(delta);
+    travel=nextDirection===direction?travel+Math.abs(delta):Math.abs(delta);direction=nextDirection;
+    if(travel<10)return;
+    const keepOpen=nav.getAttribute('data-open')==='true'||!!topbar.querySelector(':focus-visible');
+    topbar.classList.toggle('is-nav-hidden',direction>0&&!keepOpen);
+  },{passive:true});
+  topbar.addEventListener('focusin',()=>topbar.classList.remove('is-nav-hidden'));
   // The exhibition home is long: its own nav/brand link returns to the opening.
   topbar.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -73,7 +88,7 @@ export function buildV5Shell({ version = 'V5' } = {}) {
       ),
     ),
     el('div', { class: 'v5-footer-legal' },
-      el('span', {}, '琼剧数字手办为非商业文化展示用途 · 模型与贴图版权归原作者所有'),
+      el('span', {}, '模型与贴图版权归原作者所有'),
       el('span', {}, 'Three.js r186 · glTF Transform · 本地渲染'),
       el('span', { class: 'v5-footer-scope' }, '观展功能无需后端；分析 / 处理 / AI / 导出需本地完整版'),
     ),
@@ -85,6 +100,9 @@ export function buildV5Shell({ version = 'V5' } = {}) {
 
 // 依据当前路由路径更新导航高亮
 export function syncNavActive(nav, pattern) {
+  const topbar=nav.closest('.v5-topbar');
+  topbar.classList.toggle('is-scroll-nav',pattern==='/'||pattern==='/works');
+  topbar.classList.remove('is-nav-hidden');
   const links = [...nav.querySelectorAll('.v5-nav-link')];
   for (const a of links) {
     const m = a.getAttribute('data-match');

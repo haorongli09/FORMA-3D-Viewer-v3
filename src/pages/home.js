@@ -10,7 +10,6 @@ const DETAILS=[
 const INDEX=[['sheng','生','SHENG'],['dan','旦','DAN'],['jing-red','净 · 红谱','JING / RED'],['jing-yellow','净 · 黄谱','JING / YELLOW'],['jing-white','净 · 白谱','JING / WHITE']];
 
 export function createHomePage(){
-  const motion=el('button',{class:'cur-motion',type:'button',hidden:true,'aria-pressed':'false'},'暂停动态 Ⅱ');
   const stage=el('div',{class:'cur-stage',role:'img','aria-label':'五件真实琼剧手办在阶梯式展览空间中错位陈列：旦角、生角、净角红谱、黄谱与白谱'},
     el('img',{class:'cur-poster',src:'./assets/curatorial-home/ensemble.webp',alt:'',width:1800,height:1400,fetchpriority:'high'}));
   const hero=el('section',{class:'cur-hero','aria-labelledby':'curTitle'},stage,
@@ -21,7 +20,7 @@ export function createHomePage(){
       el('p',{class:'cur-intro'},'五件数字雕塑，五种舞台神采。',el('br'),'从冠饰、衣纹到脸谱，在数字空间中重新观看琼剧角色的形与色。'),
       el('div',{class:'cur-actions'},el('a',{class:'cur-primary',href:'#/gallery?work=jing-red'},'开始观展',el('span',{'aria-hidden':'true'},'↗')),
         el('a',{class:'cur-text-link',href:'#/?section=prologue','data-scroll':'curPrologue'},'了解展览 ↓'))),
-    el('div',{class:'cur-hero-foot'},el('span',{},'五相入场 · 形色之间'),motion,el('span',{class:'cur-hero-count'},el('strong',{},'05'),' DIGITAL FIGURES')));
+    el('div',{class:'cur-hero-foot'},el('span',{},'五相入场 · 形色之间'),el('span',{class:'cur-hero-count'},el('strong',{},'05'),' DIGITAL FIGURES')));
   const prologue=el('section',{class:'cur-prologue cur-wrap cur-reveal',id:'curPrologue','aria-labelledby':'curPrologueTitle',tabindex:-1},
     el('p',{class:'cur-section-no'},'01 / 展览序章'),
     el('h2',{id:'curPrologueTitle'},'从舞台的形与色，',el('br'),'走入数字空间。'),
@@ -41,8 +40,7 @@ export function createHomePage(){
     el('figure',{class:'cur-studio-image'},el('img',{src:'./assets/curatorial-home/studio.webp',alt:'FORMA 本地 AI Studio 实际工作区：三维视口、专业参数与处理 Dock',width:1400,height:900,loading:'lazy',decoding:'async'}),el('figcaption',{},'FORMA / 从展览现场，延伸至创作工作台')));
   const node=el('div',{class:'v5-home cur-home'},hero,prologue,details,index,studio);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const hero3d=createHero3D({container:stage,onMotion:state=>{motion.hidden=state==='still';motion.textContent=state==='playing'?'暂停动态 Ⅱ':'继续动态 ▷';motion.setAttribute('aria-pressed',String(state==='paused'));}});
-  motion.addEventListener('click',()=>hero3d.toggleMotion());
+  const hero3d=createHero3D({container:stage});
   const reveal=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('is-seen');reveal.unobserve(entry.target);}},{threshold:.08});
   for(const section of node.querySelectorAll('.cur-reveal'))reveal.observe(section);
   node.addEventListener('click',event=>{const link=event.target.closest('[data-scroll]');if(!link)return;event.preventDefault();prologue.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});prologue.focus({preventScroll:true});});

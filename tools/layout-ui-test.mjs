@@ -51,7 +51,8 @@ const contact = await page.evaluate(() => {
     && contact.mails.some((m) => m.text.includes('haorongli09@outlook.com') && m.href.startsWith('mailto:'))
     && contact.mails.some((m) => m.text.includes('haorongli09@gmail.com') && m.href.startsWith('mailto:')),
   JSON.stringify(contact?.mails));
-  ok('每个邮箱都有复制按钮', contact?.copies === 2, String(contact?.copies));
+  ok('两个邮箱与微信均有复制按钮', contact?.copies === 3, String(contact?.copies));
+  ok('微信账号准确',await page.$eval('.v5-contact-wechat',e=>e.textContent.includes('haorongli09')&&e.textContent.includes('WeChat / 微信')));
   ok('首页只在页脚提供一份联系方式', contact?.pageMailLinks === 2 && contact?.inFooter, JSON.stringify({ n: contact?.pageMailLinks, foot: contact?.inFooter }));
 
   // 真实点击复制（授予剪贴板权限后读回真实剪贴板内容）

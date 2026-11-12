@@ -28,8 +28,6 @@
 .cur-hero-foot { position:absolute; bottom:24px; inset-inline:clamp(24px,5vw,96px); display:flex; align-items:center; justify-content:space-between; gap:24px; padding-top:20px; border-top:1px solid #8e82612b; color:#888e8d; font:11px/1.5 var(--v5-ff-mono); letter-spacing:.12em; }
 .cur-hero-count { display:flex; align-items:center; gap:12px; font-size:9px; }
 .cur-hero-count strong { font:italic 28px/1 var(--v5-ff-display); color:#c6b694; }
-.cur-motion { color:#aeb0aa; border:0; background:none; cursor:pointer; font-size:12px; padding:10px; }
-.cur-motion[hidden] { display:none; }
 .cur-section-no { font:11px/1.6 var(--v5-ff-mono); color:var(--cur-gold); letter-spacing:.12em; }
 .cur-prologue { display:grid; grid-template-columns:1.2fr 1fr; gap:38px 12%; padding-block:120px; border-bottom:1px solid #c5ad8029; scroll-margin-top:80px; }
 .cur-prologue .cur-section-no { grid-column:1/-1; }

@@ -60,6 +60,12 @@ body:not(.mode-gallery):not(.mode-studio) { height:auto; min-height:100%; overfl
   color: inherit;
   flex: 0 0 auto;
 }
+
+.v5-topbar.is-scroll-nav { transition:transform 200ms ease; }
+.v5-topbar.is-scroll-nav.is-nav-hidden { transform:translateY(-100%); pointer-events:none; }
+@media(prefers-reduced-motion:reduce) {
+  .v5-topbar.is-scroll-nav { transition:none; }
+}
 .v5-brand-mark {
   width: 26px; height: 26px;
   flex: 0 0 auto;
@@ -824,6 +830,9 @@ input:disabled { opacity: .45; cursor: not-allowed; }
 .v5-contact-list { display:flex; flex-direction:column; gap:4px; }
 .v5-contact-row { display:grid; grid-template-columns:minmax(0,1fr) 48px; align-items:center; gap:8px; }
 .v5-contact-mail { color:var(--v5-ivory-200); font:400 13px/1.5 var(--v5-ff-sans); min-height:44px; display:flex; align-items:center; text-decoration:none; overflow-wrap:anywhere; }
+.v5-contact-wechat { padding-block:10px; }
+.v5-contact-label { color:var(--v5-tx-lo); font-size:12px; line-height:1.5; }
+.v5-contact-wechat .v5-contact-mail { min-height:28px; }
 .v5-contact-copy { min-width:44px; min-height:44px; padding:4px; border:0; background:transparent; color:var(--v5-gold-300); cursor:pointer; font-size:12px; }
 .v5-contact summary:focus-visible, .v5-contact-copy:focus-visible { outline:2px solid var(--v5-gold-300); outline-offset:3px; }
 .v5-series-head { position:relative; display:block; }

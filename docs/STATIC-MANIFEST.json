@@ -4,7 +4,7 @@
   "edition": "showcase",
   "totals": {
     "files": 117,
-    "bytes": 32964246,
+    "bytes": 32965586,
     "byKind": {
       "html-link": 7,
       "runtime-asset": 25,
@@ -343,8 +343,8 @@
     {
       "path": "src/pages/home.js",
       "kind": "module",
-      "bytes": 6987,
-      "sha256": "df524cd441dfa13a"
+      "bytes": 6613,
+      "sha256": "6a9aec3fe523a45f"
     },
     {
       "path": "src/pages/home3d.js",
@@ -463,8 +463,8 @@
     {
       "path": "src/ui/contact.js",
       "kind": "module",
-      "bytes": 2542,
-      "sha256": "6c1c27d3e7a8ae1a"
+      "bytes": 2991,
+      "sha256": "212f182350077e59"
     },
     {
       "path": "src/ui/feedback.js",
@@ -493,8 +493,8 @@
     {
       "path": "src/ui/shell.js",
       "kind": "module",
-      "bytes": 4176,
-      "sha256": "296035f3b84e5b38"
+      "bytes": 5152,
+      "sha256": "aa44623888ef3a32"
     },
     {
       "path": "src/ui/sidebar.js",
@@ -535,8 +535,8 @@
     {
       "path": "styles/curatorial-home.css",
       "kind": "html-link",
-      "bytes": 10340,
-      "sha256": "e108115c703fc068"
+      "bytes": 10196,
+      "sha256": "2509c1894b2fb05d"
     },
     {
       "path": "styles/studio.css",
@@ -553,8 +553,8 @@
     {
       "path": "styles/v5.css",
       "kind": "html-link",
-      "bytes": 35291,
-      "sha256": "e6bcd97528357614"
+      "bytes": 35724,
+      "sha256": "b2190ba09ed1f221"
     },
     {
       "path": "vendor/fflate/LICENSE",
