@@ -19,6 +19,7 @@ import { computeWeldedNormals } from '../loaders/normals.js';
 import { disposeObject, purgeRenderLists, snapshotMemory } from '../utils/dispose.js';
 import { setProgress, toast, formatNumber } from '../utils/dom.js';
 import { MAX_FILE_BYTES } from '../loaders/importers.js';
+import { createFramePacer } from '../utils/framePacer.js';
 
 const TONE_MAP = {
   neutral: THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping,
@@ -109,10 +110,14 @@ export class Viewer {
   // ------------------------------------------------------------------ loop --
 
   _start() {
-    const tick = () => {
+    const pacer = createFramePacer();
+    const tick = (now) => {
       this.frame = requestAnimationFrame(tick);
+      if(document.hidden || !this.canvas.getClientRects().length) {
+        this.timer.update(); pacer.reset(); return;
+      }
+      if (!pacer.due(now)) return;
       this.timer.update();
-      if(document.hidden || !this.canvas.getClientRects().length) return;
       const dt = Math.min(this.timer.getDelta(), 0.1);
       if (this.mixer) this.mixer.update(dt);
       this.controls.update(dt);

@@ -3,6 +3,7 @@
 // 职责：加载任意 GLB、底对齐归一化、影棚布光 + RoomEnvironment、
 // 可选交互（OrbitControls）、慢速自转、完整 dispose。
 import * as THREE from 'three';
+import { createFramePacer } from '../utils/framePacer.js';
 import {disposeObject} from '../utils/dispose.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -113,6 +114,7 @@ export function createMiniViewer({
     render();
   }
   let raf = 0, running = false, visible = true;
+  const pacer = createFramePacer();
   const clock = new THREE.Clock();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   if(controls){
@@ -124,15 +126,16 @@ export function createMiniViewer({
   }
   function render(){if(!disposed&&!document.hidden&&renderer.domElement.getClientRects().length)renderer.render(scene,camera);}
 
-  function tick() {
+  function tick(now) {
     raf=0;
     if(disposed||document.hidden||!visible){running=false;return;}
+    if(!pacer.due(now)){raf=requestAnimationFrame(tick);return;}
     const changed=controls?.update(Math.min(clock.getDelta(),.1));
     render();
     if(controls?.autoRotate||changed)raf=requestAnimationFrame(tick);
     else running=false;
   }
-  function start() { if (running || disposed || !model || !visible || document.hidden) return; running = true; clock.start(); raf=requestAnimationFrame(tick); }
+  function start() { if (running || disposed || !model || !visible || document.hidden) return; running = true; clock.start(); pacer.reset(); raf=requestAnimationFrame(tick); }
   function stop() { running = false; cancelAnimationFrame(raf); }
   function setAutoRotate(enabled){
     if(!controls||disposed)return;

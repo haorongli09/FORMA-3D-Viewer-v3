@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { createExhibitionScene } from './exhibitionScene.js';
+import { createFramePacer } from '../utils/framePacer.js';
 
 // Small screens / reduced motion use the coherent still without fetching five GLBs.
 export function createHero3D({ container, onMotion } = {}) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),small=matchMedia('(max-width:767px)');
   let active=false,visible=false,paused=false,disposed=false,session=null,raf=0,last=0,elapsed=0,frameCost=0,frames=0;
-  function halt(){cancelAnimationFrame(raf);raf=0;last=0;}
+  const pacer=createFramePacer();
+  function halt(){cancelAnimationFrame(raf);raf=0;last=0;pacer.reset();}
   function render(){if(session?.scene)session.renderer.render(session.scene.scene,session.scene.camera);}
   function tick(now){
     raf=0;
     if(!active||!visible||document.hidden||paused||!session?.scene)return;
-    if(now-last>=1000/30){
+    if(pacer.due(now)){
       elapsed+=last?Math.min(now-last,100):0;last=now;
       const {camera}=session.scene;
       camera.position.x=.5+Math.sin(elapsed/14000)*.09;camera.lookAt(0,.84,0);

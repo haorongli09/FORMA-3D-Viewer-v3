@@ -3,12 +3,12 @@
   "entry": "index.html",
   "edition": "showcase",
   "totals": {
-    "files": 117,
-    "bytes": 32965586,
+    "files": 118,
+    "bytes": 32966447,
     "byKind": {
       "html-link": 7,
       "runtime-asset": 25,
-      "module": 77,
+      "module": 78,
       "provenance": 1,
       "entry": 2,
       "preview": 2,
@@ -223,8 +223,8 @@
     {
       "path": "src/core/miniViewer.js",
       "kind": "module",
-      "bytes": 8444,
-      "sha256": "57a6598c574b3016"
+      "bytes": 8625,
+      "sha256": "ea987dd587d85ff2"
     },
     {
       "path": "src/core/router.js",
@@ -235,8 +235,8 @@
     {
       "path": "src/core/viewer.js",
       "kind": "module",
-      "bytes": 18180,
-      "sha256": "7eb26b5a0e9d4b89"
+      "bytes": 18374,
+      "sha256": "ca6f61f22c05931c"
     },
     {
       "path": "src/lighting/environment.js",
@@ -349,8 +349,8 @@
     {
       "path": "src/pages/home3d.js",
       "kind": "module",
-      "bytes": 4318,
-      "sha256": "669119ecc4fd4a01"
+      "bytes": 4424,
+      "sha256": "e69266c3e45a3bfc"
     },
     {
       "path": "src/pages/studioShowcase.js",
@@ -513,6 +513,12 @@
       "kind": "module",
       "bytes": 3914,
       "sha256": "419ae39a9bb21ee6"
+    },
+    {
+      "path": "src/utils/framePacer.js",
+      "kind": "module",
+      "bytes": 380,
+      "sha256": "d9ee6c31f0757e60"
     },
     {
       "path": "src/utils/storage.js",

@@ -1,0 +1,494 @@
+{
+  "date": "2026-11-12",
+  "targetFps": 60,
+  "baselineCommit": "f495ec7351cd32dca143d6eb2bc733a4522d8218",
+  "browserBaseline": {
+    "browser": "Edg/157.0.4341.46",
+    "headed": false,
+    "measurements": [
+      {
+        "route": "/",
+        "render": {
+          "count": 164,
+          "median": 37.399999999999636,
+          "p95": 37.600000000000364,
+          "max": 37.70000000000073,
+          "fps": 27.659251513669414
+        },
+        "raf": {
+          "count": 1440,
+          "median": 4.199999999999818,
+          "p95": 4.300000000000182,
+          "max": 4.5,
+          "fps": 240.00000000000009
+        },
+        "heap": 17112023,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "memory": {
+          "geometries": 0,
+          "textures": 2
+        },
+        "canvas": [
+          979,
+          838
+        ]
+      },
+      {
+        "route": "/gallery?work=sheng",
+        "render": {
+          "count": 1439,
+          "median": 4.199999999998909,
+          "p95": 4.300000000001091,
+          "max": 4.400000000001455,
+          "fps": 240.00533715829684
+        },
+        "raf": {
+          "count": 1439,
+          "median": 4.199999999998909,
+          "p95": 4.300000000001091,
+          "max": 4.400000000001455,
+          "fps": 240.00533715829684
+        },
+        "heap": 21054553,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "memory": {
+          "geometries": 7,
+          "textures": 8
+        },
+        "canvas": [
+          880,
+          545
+        ]
+      },
+      {
+        "route": "/studio?demo=aether",
+        "render": {
+          "count": 1439,
+          "median": 4.19999999999709,
+          "p95": 4.299999999999272,
+          "max": 5.599999999998545,
+          "fps": 240.00533715829673
+        },
+        "raf": {
+          "count": 1439,
+          "median": 4.19999999999709,
+          "p95": 4.299999999999272,
+          "max": 5.599999999998545,
+          "fps": 240.00533715829673
+        },
+        "heap": 40278236,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "memory": {
+          "geometries": 33,
+          "textures": 21
+        },
+        "canvas": [
+          832,
+          502
+        ]
+      }
+    ],
+    "errors": []
+  },
+  "browserAfter1440": {
+    "browser": "Edg/157.0.4341.46",
+    "headed": false,
+    "measurements": [
+      {
+        "route": "/",
+        "render": {
+          "count": 359,
+          "median": 16.699999999999818,
+          "p95": 16.800000000000182,
+          "max": 16.899999999999636,
+          "fps": 60.002339924119596
+        },
+        "raf": {
+          "count": 1439,
+          "median": 4.199999999999818,
+          "p95": 4.300000000000182,
+          "max": 4.900000000000546,
+          "fps": 240.0013342673203
+        },
+        "heap": 18590572,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "memory": {
+          "geometries": 0,
+          "textures": 2
+        },
+        "canvas": [
+          979,
+          838
+        ]
+      },
+      {
+        "route": "/gallery?work=sheng",
+        "render": {
+          "count": 359,
+          "median": 16.69999999999891,
+          "p95": 16.80000000000291,
+          "max": 17.099999999998545,
+          "fps": 60.00033426370062
+        },
+        "raf": {
+          "count": 1439,
+          "median": 4.199999999998909,
+          "p95": 4.300000000001091,
+          "max": 4.5,
+          "fps": 240.0013342673204
+        },
+        "heap": 70388492,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "memory": {
+          "geometries": 7,
+          "textures": 8
+        },
+        "canvas": [
+          880,
+          545
+        ]
+      },
+      {
+        "route": "/studio?demo=aether",
+        "render": {
+          "count": 358,
+          "median": 16.700000000000728,
+          "p95": 16.80000000000291,
+          "max": 17,
+          "fps": 60.00067039855192
+        },
+        "raf": {
+          "count": 1439,
+          "median": 4.200000000000728,
+          "p95": 4.30000000000291,
+          "max": 4.600000000002183,
+          "fps": 240.00533715829673
+        },
+        "heap": 35531279,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "memory": {
+          "geometries": 33,
+          "textures": 21
+        },
+        "canvas": [
+          832,
+          502
+        ]
+      }
+    ],
+    "errors": []
+  },
+  "desktop1366": {
+    "checks": [
+      "five original figures rendered",
+      "offscreen Hero stops drawing",
+      "Hero resumes after scroll",
+      "reduced motion releases Hero canvas",
+      "paused detail stops rendering after damping",
+      "detail resumes real motion",
+      "Gallery settings remain nonmodal",
+      "rotation stays time based at 60 fps",
+      "steady scene cache does not grow across repeated switches",
+      "post-GC JS heap remains within 3 MB across warmed loops",
+      "all measured desktop scenes average 58–61 fps",
+      "all measured p95 frame intervals below 22 ms",
+      "no browser exceptions"
+    ],
+    "frames": [
+      {
+        "route": "/",
+        "fps": 59.99907693727788,
+        "p95": 16.800000000000182,
+        "max": 17
+      },
+      {
+        "route": "/work/dan",
+        "fps": 60.00366434591424,
+        "p95": 16.800000000000182,
+        "max": 16.899999999999636
+      },
+      {
+        "route": "/gallery?work=sheng",
+        "fps": 60.00091604451978,
+        "p95": 16.799999999999272,
+        "max": 16.899999999999636
+      },
+      {
+        "route": "/gallery?work=dan",
+        "fps": 59.99907693727786,
+        "p95": 16.80000000000109,
+        "max": 17
+      },
+      {
+        "route": "/gallery?work=jing-red",
+        "fps": 60.00184621065262,
+        "p95": 16.80000000000109,
+        "max": 16.900000000001455
+      },
+      {
+        "route": "/gallery?work=jing-yellow",
+        "fps": 59.99816799487045,
+        "p95": 16.80000000000291,
+        "max": 17
+      },
+      {
+        "route": "/gallery?work=jing-white",
+        "fps": 60.00184621065258,
+        "p95": 16.799999999999272,
+        "max": 16.900000000001455
+      },
+      {
+        "route": "/studio?demo=aether",
+        "fps": 60.00461573967229,
+        "p95": 16.799999999999272,
+        "max": 16.900000000001455
+      },
+      {
+        "route": "/studio?demo=flux",
+        "fps": 59.99816799487034,
+        "p95": 16.799999999999272,
+        "max": 16.900000000001455
+      },
+      {
+        "route": "/studio?demo=prism",
+        "fps": 59.995420196931626,
+        "p95": 16.80000000000291,
+        "max": 16.900000000001455
+      }
+    ],
+    "memory": [
+      {
+        "heap": 30904861,
+        "resources": {
+          "geometries": 49,
+          "textures": 22
+        },
+        "cache": 5
+      },
+      {
+        "heap": 31055089,
+        "resources": {
+          "geometries": 49,
+          "textures": 22
+        },
+        "cache": 5
+      },
+      {
+        "heap": 31176389,
+        "resources": {
+          "geometries": 49,
+          "textures": 22
+        },
+        "cache": 5
+      }
+    ],
+    "errors": [],
+    "rotation": {
+      "actual": 0.251325849957882,
+      "expected": 0.25210652726518007
+    }
+  },
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "frames": 3600,
+    "duration": 60,
+    "bytes": 11438474,
+    "sha256": "F5C6D79C0C48DC6A1B944FBC972DADB77BD85B9DABA804AF875F00879B2F9D98",
+    "timing": {
+      "Frames": 3600,
+      "First": 0.0,
+      "Last": 59.983333,
+      "MinInterval": 0.016665999999997183,
+      "MaxInterval": 0.016667000000005316,
+      "Over20ms": 0
+    },
+    "playback": {
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "duration": 60,
+      "decoded": 3596,
+      "dropped": 0,
+      "callbacks": 3599,
+      "p95Ms": 21,
+      "maxMs": 25.200000000000728,
+      "waiting": 0,
+      "errors": [],
+      "darkSamples": [
+        [
+          7,
+          11,
+          13
+        ],
+        [
+          7,
+          11,
+          13
+        ]
+      ]
+    },
+    "captureMethod": "Real app, deterministic 1/60 s RAF steps; streamed JPEG frames into H.264. No interpolation. Loading/preparation omitted between shots.",
+    "nodePeakRSS": 92389376,
+    "originalAssetUnchanged": true,
+    "comparisonPatch": "50-54 seconds explicitly compares Original to v4",
+    "chapters": [
+      {
+        "id": "01-home",
+        "start": 0,
+        "seconds": 6,
+        "frames": 360,
+        "uniqueFrames": 360
+      },
+      {
+        "id": "02-prologue",
+        "start": 6,
+        "seconds": 2,
+        "frames": 120,
+        "uniqueFrames": 65
+      },
+      {
+        "id": "03-details",
+        "start": 8,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 10
+      },
+      {
+        "id": "04-collection",
+        "start": 11,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 1
+      },
+      {
+        "id": "05-detail",
+        "start": 14,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 180
+      },
+      {
+        "id": "06-gallery",
+        "start": 17,
+        "seconds": 4,
+        "frames": 240,
+        "uniqueFrames": 240
+      },
+      {
+        "id": "07-sheng",
+        "start": 21,
+        "seconds": 2,
+        "frames": 120,
+        "uniqueFrames": 120
+      },
+      {
+        "id": "07-jing-red",
+        "start": 23,
+        "seconds": 2,
+        "frames": 120,
+        "uniqueFrames": 120
+      },
+      {
+        "id": "07-jing-yellow",
+        "start": 25,
+        "seconds": 2,
+        "frames": 120,
+        "uniqueFrames": 120
+      },
+      {
+        "id": "07-jing-white",
+        "start": 27,
+        "seconds": 2,
+        "frames": 120,
+        "uniqueFrames": 120
+      },
+      {
+        "id": "08-aether",
+        "start": 29,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 180
+      },
+      {
+        "id": "08-flux",
+        "start": 32,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 180
+      },
+      {
+        "id": "08-prism",
+        "start": 35,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 180
+      },
+      {
+        "id": "09-live-material",
+        "start": 38,
+        "seconds": 2,
+        "frames": 120,
+        "uniqueFrames": 120
+      },
+      {
+        "id": "10-original",
+        "start": 40,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 180
+      },
+      {
+        "id": "11-analyze",
+        "start": 43,
+        "seconds": 2,
+        "frames": 120,
+        "uniqueFrames": 120
+      },
+      {
+        "id": "12-process",
+        "start": 45,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 180
+      },
+      {
+        "id": "13-confirm",
+        "start": 48,
+        "seconds": 2,
+        "frames": 120,
+        "uniqueFrames": 120
+      },
+      {
+        "id": "14-compare",
+        "start": 50,
+        "seconds": 4,
+        "frames": 240,
+        "uniqueFrames": 240
+      },
+      {
+        "id": "15-export",
+        "start": 54,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 180
+      },
+      {
+        "id": "16-reimport",
+        "start": 57,
+        "seconds": 3,
+        "frames": 180,
+        "uniqueFrames": 180
+      }
+    ],
+    "encoding": "H.264 High 4.2, yuv420p, BT.709, limited range"
+  },
+  "limitations": [
+    "Short warmed desktop samples, not a sustained stress test.",
+    "JS heap and WebGL resource counts are not total browser memory or GPU bytes.",
+    "Mobile work awaits desktop design approval.",
+    "Static package has no asset-processing backend.",
+    "No main merge, push, or deployment."
+  ]
+}
