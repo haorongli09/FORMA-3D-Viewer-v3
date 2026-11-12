@@ -153,12 +153,13 @@ export class Viewer {
 
   // ----------------------------------------------------------- load / mount --
 
-  async _loadEntry(entry) {
+  async _loadEntry(entry, ticket) {
     if (entry.procedural) {
       const proc = buildProcedural(entry.procedural);
       return { root: proc, animations: [], extras: { format: 'procedural', name: entry.name } };
     }
     const onProgress = (r, loaded, total) => {
+      if(ticket!==this.ticket)return;
       const pct = Math.round(r * 100);
       setProgress(pct, total ? `载入 ${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB` : '载入中…');
     };
@@ -175,7 +176,7 @@ export class Viewer {
     try {
       let loaded = this.cache.get(entry.id);
       if (!loaded || force) {
-        loaded = await this._loadEntry(entry);
+        loaded = await this._loadEntry(entry, ticket);
         if (ticket !== this.ticket) { this._disposeLoaded(loaded); throw { stale: true }; }
         snapshotBaseline(loaded.root);
         sanitizeMaterials(loaded.root, this.caps.maxAnisotropy);
@@ -186,8 +187,8 @@ export class Viewer {
       setProgress(null);
       return true;
     } catch (err) {
+      if (ticket!==this.ticket || err?.stale) return false;
       setProgress(null);
-      if (err && err.stale) return false;
       throw err;
     } finally {
       if (ticket === this.ticket) this.busy = false;
@@ -221,6 +222,8 @@ export class Viewer {
     if (this.modelRoot && this.modelRoot !== loaded.root) this.scene.remove(this.modelRoot);
 
     this.modelRoot = loaded.root;
+    // Studio temporarily hides the outgoing root; cached Gallery entries must be visible again.
+    this.modelRoot.visible = true;
     this.currentEntry = entry;
     this.currentMeta = loaded.extras;
     this.scene.add(loaded.root);

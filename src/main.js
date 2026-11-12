@@ -66,6 +66,8 @@ function boot() {
   // 观展模式 / AI Studio 在下方构建；这里先占位，供早于它们执行的钩子安全访问。
   let gallery = null;
   let studio = null;
+  const galleryError=el('div',{class:'gl-load-error',id:'galleryLoadError',role:'alert',hidden:true});
+  $('viewportShell').before(galleryError);
 
   // Rehydrate library entries persisted in appState.
   for (const entry of buildLibraryEntries(appState.get().library)) {
@@ -215,6 +217,7 @@ function boot() {
     }
 
     if (entry.group === 'demos') return navigate(`/studio?demo=${entry.id}`);
+    galleryError.hidden=true;
 
     // Record the requested public exhibit before loading. A completed older
     // request must never overwrite a newer route or selection.
@@ -238,7 +241,24 @@ function boot() {
       if (err && err.stale) return false;
       const info = describeError(err);
       console.error('[showEntry]', info.detail || err);
-      toast(info.message, 'err', 9000);
+      if(/^#\/gallery(?:\?|$)/.test(location.hash)){
+        const previous=current.entry;
+        const hasPrevious=previous&&['figurines','library','imported'].includes(previous.group)&&viewer.modelRoot?.visible;
+        if(hasPrevious){
+          const query=new URLSearchParams(location.hash.split('?')[1]||'');
+          query.set('work',previous.id);history.replaceState(null,'','#/gallery?'+query.toString());
+        }else{
+          current.entry=null;viewer.currentEntry=null;viewer.stats=null;
+          if(viewer.modelRoot)viewer.modelRoot.visible=false;
+          sidebar.select(null);updateMeta({id:'',name:'展品未载入',formatLabel:'—'});
+          $('objNum').textContent='—';$('immIndex').textContent='—';
+        }
+        galleryError.replaceChildren(
+          el('div',{},el('strong',{},`${entry.name}未能载入`),
+            el('p',{},hasPrevious?`当前仍展示${previous.name}。可重试，或选择其他作品。`:'请检查资源或连接后重试，也可选择其他作品。')),
+          el('button',{class:'gl-btn',type:'button',onClick:()=>select(entry.id)},'重试加载'));
+        galleryError.hidden=false;
+      }else toast(info.message, 'err', 9000);
       return false;
     }
     setProgress(null);
@@ -364,19 +384,18 @@ function boot() {
   };
 
   window.addEventListener('keydown', (e) => {
-    const tag = (e.target?.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if(e.defaultPrevented || !viewer.canvas.getClientRects().length) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-    if (e.key === ' ' || e.code === 'Space') {
-      e.preventDefault();
-      toggle('autoRotate');
-      return;
-    }
     if (e.key === 'Escape') {
       if (!$('helpModal').hidden) { $('helpModal').hidden = true; return; }
       if (document.body.classList.contains('mode-immersive')) { setImmersive(false); return; }
       if ($('inspector').classList.contains('open')) { $('inspector').classList.remove('open'); $('shade').hidden = true; }
+      return;
+    }
+    if(e.target?.closest('input,select,textarea,button,a,summary,[contenteditable]:not([contenteditable="false"]),[role="tab"],[role="slider"],[role="button"]')) return;
+    if (e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      toggle('autoRotate');
       return;
     }
     const fn = KEYS[(e.key || '').toLowerCase()];
@@ -511,6 +530,7 @@ function boot() {
   if(caps.params.has('entry')&&!location.hash)location.replace('#/gallery?work='+encodeURIComponent(first.id));
   onNavigate(({ pattern }) => {
     clearToasts();syncNavActive(nav, pattern);
+    if(pattern!=='/gallery')galleryError.hidden=true;
     if(pattern!=='/gallery'&&(pattern!=='/studio'||IS_SHOWCASE))document.body.classList.remove('mode-gallery','mode-studio');
     if(pattern!=='/gallery')resolveReady?.(true);
   });

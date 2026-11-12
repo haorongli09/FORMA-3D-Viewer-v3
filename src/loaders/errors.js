@@ -38,7 +38,7 @@ const RULES = [
     // Must run before the 404 rule: a dead server and a missing file look
     // similar in the console but need completely different advice.
     test: /Failed to fetch|NetworkError|ERR_CONNECTION|ERR_INTERNET/i,
-    msg: '无法连接本地服务器——模型文件本身没有问题。请重新启动服务器：双击目录里的 启动展厅.bat，或在命令行运行 node serve.mjs 后刷新页面。',
+    msg: '模型请求未完成。请确认页面服务仍在运行、连接可用，再重试加载；仅凭此错误无法判断模型文件是否完整。',
   },
   {
     test: /Failed to fetch|NetworkError|404|Failed to load/i,

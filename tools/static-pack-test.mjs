@@ -86,8 +86,9 @@ try {
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 
   await page.goto(`${BASE}/#/`, { waitUntil: 'networkidle0', timeout: 60000 });
-  await page.waitForSelector('.v5-hero-3d[data-model-state="ready"]');
-  ok('候选包首页真实 Hero 和五件缩略图可用', await page.$$eval('.v5-series-thumb',es=>es.length===5&&es.every(e=>e.complete&&e.naturalWidth>0)));
+  await page.waitForSelector('.cur-stage[data-model-state="ready"]');
+  ok('候选包首页真实五相群像可用',await page.$eval('.cur-stage',e=>e.dataset.figures==='5'&&!!e.querySelector('canvas')));
+  ok('首页不重复作品图录',await page.$$eval('.cur-home .v5-series-thumb',es=>es.length===0));
   ok('候选包正式品牌 SVG 可用',await page.$eval('.v5-brand[data-brand-size="nav"] img',e=>e.complete&&e.naturalWidth>0));
   await page.mouse.move(700,500);await page.mouse.wheel({deltaY:6000});
   await page.waitForFunction(()=>document.querySelector('.v5-footer').getBoundingClientRect().bottom<=innerHeight+2);
@@ -96,6 +97,15 @@ try {
   await page.waitForFunction(()=>Number(document.querySelector('.v5-brand-motion-host')?.dataset.time)===3);
   ok('候选包按需载入正式 V2 并停止',await page.$eval('.v5-brand-motion-host',e=>e.dataset.playing==='false'&&!!e.querySelector('svg')));
   await page.keyboard.press('Escape');
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+  await page.click('.v5-brand-presentation');
+  ok('减少动态偏好显示真实静态标识',await page.$eval('.v5-brand-motion-host',e=>e.dataset.playing==='false'&&!!e.querySelector('img')));
+  await page.keyboard.press('Escape');
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+  await page.goto(`${BASE}/#/works`,{waitUntil:'networkidle0'});
+  await page.$$eval('.v5-series-thumb',es=>es.forEach(e=>e.loading='eager'));
+  await page.waitForFunction(()=>[...document.querySelectorAll('.v5-series-thumb')].filter(e=>e.getClientRects().length).length===5&&[...document.querySelectorAll('.v5-series-thumb')].every(e=>e.complete&&e.naturalWidth>0));
+  ok('独立作品图录五张真实缩略图可用',await page.$$eval('.v5-series-thumb',es=>es.length===5&&es.every(e=>e.complete&&e.naturalWidth>0)));
   await page.goto(`${BASE}/#/work/dan`, { waitUntil: 'networkidle0', timeout: 60000 });
   await page.waitForFunction(()=>document.querySelector('#v5Tech-dan')?.textContent.includes('46,828'));
   ok('候选包详情加载真实旦角',await page.$eval('.v5-work-stage canvas',e=>e.width>100&&e.height>100));
@@ -108,18 +118,23 @@ try {
     tris: window.__FORMA.info.modelTris,
     verts: window.__FORMA.info.modelVerts,
     canvas: (() => { const c = document.querySelector('#app canvas'); return c ? [c.width, c.height] : null; })(),
+    fillsViewport: (() => {
+      const c=document.querySelector('#stage'),v=document.querySelector('#viewport');
+      const cr=c.getBoundingClientRect(),vr=v.getBoundingClientRect();
+      return cr.width>innerWidth/2&&cr.height>innerHeight/2&&Math.abs(cr.width-vr.width)<=2&&Math.abs(cr.height-vr.height)<=2;
+    })(),
     gl: !!document.querySelector('#app canvas')?.getContext?.('webgl2'),
   }));
   ok('净角·红谱真实渲染（49,178 三角形）', info.tris === 49178, String(info.tris));
   ok('顶点数与 ground truth 一致（28,472）', info.verts === 28472, String(info.verts));
-  ok('canvas 已铺满视口（非 1×1）', Array.isArray(info.canvas) && info.canvas[0] > 800 && info.canvas[1] > 500, JSON.stringify(info.canvas));
+  ok('canvas 铺满当前观展布局视口（非 1×1）', Array.isArray(info.canvas)&&info.canvas[0]>800&&info.fillsViewport,JSON.stringify(info));
 
   // 五件展品逐个切换：任何一件的模型/缩略图没进包，这里都会暴露 404
   console.log('[C] 五件手办逐个加载');
   for(const id of ['sheng','dan','jing-red','jing-yellow','jing-white']){
     await page.goto(BASE+'/#/work/'+id,{waitUntil:'networkidle0'});
     await page.waitForFunction(id=>document.querySelector('#v5Tech-'+id)?.textContent.includes('三角形'),{},id);
-    ok('independent detail loads '+id,await page.$eval('.v5-work-stage canvas',e=>e.width>100&&e.height>100));
+    ok('independent detail loads '+id,await page.$eval('.v5-layer:not([hidden]) .v5-work-stage canvas',e=>e.width>100&&e.height>100));
   }
 
   for (const id of ['sheng', 'dan', 'jing-red', 'jing-yellow', 'jing-white']) {
@@ -151,7 +166,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('.v5-footer').getBoundingClientRect().bottom<=innerHeight+2);
   await page.click('.v5-footer a[href="#/studio"]');await page.waitForSelector('.v5-studio-showcase');
   ok('footer Studio link opens showcase at heading',await page.evaluate(()=>scrollY===0));
-  for(const width of [1366,768,390]){
+  for(const width of (process.env.FORMA_TEST_DESKTOP_ONLY==='1'?[1366]:[1366,768,390])){
     await page.setViewport({width,height:width===1366?768:900});
     await page.goto(BASE+'/#/studio',{waitUntil:'networkidle0'});
     await page.waitForSelector('.v5-studio-showcase');await page.evaluate(()=>scrollTo(0,0));
@@ -176,6 +191,22 @@ try {
   await sleep(1200);
   await page.screenshot({ path: path.join(OUT, 'static-pack-gallery.png') });
 
+  // A separate fresh page avoids the browser's module cache masking missing motion files.
+  const fallback=await browser.newPage();
+  await fallback.setViewport({width:1366,height:768});
+  await fallback.setRequestInterception(true);
+  fallback.on('request',r=>r.url().includes('/assets/brand/motion-v2/')?r.abort('failed'):r.continue());
+  await fallback.goto(BASE+'/#/works',{waitUntil:'networkidle0'});
+  await fallback.$eval('.v5-brand-presentation',e=>e.scrollIntoView());
+  await fallback.click('.v5-brand-presentation');
+  await fallback.waitForFunction(()=>document.querySelector('.v5-brand-motion-status')?.textContent.includes('已保留静态标识'));
+  ok('动效缺失时正式静态标识仍可见',await fallback.$eval('.v5-brand-motion-host img',e=>e.complete&&e.naturalWidth>0));
+  await fallback.keyboard.press('Escape');
+  await fallback.click('.v5-nav a[href="#/gallery"]');
+  await fallback.waitForFunction(()=>window.__FORMA.current?.id==='sheng'&&window.__FORMA.info.modelTris===47512);
+  ok('动效缺失不阻塞正常观展',await fallback.evaluate(()=>window.__FORMA.viewer.modelRoot.visible));
+  await fallback.close();
+
   // 失败请求：/api/* 允许（静态包本来就没有后端），其余一律不允许
   const badRequests = failed.filter((f) => !/\/api\//.test(f));
   ok('静态包无 404 / 断链请求', badRequests.length === 0, badRequests.slice(0, 6).join(' | '));
@@ -186,5 +217,5 @@ try {
 }
 
 console.log(`\n静态包验收：${pass} 通过 / ${fail} 失败`);
-fs.writeFileSync(path.join(OUT,'report.json'),JSON.stringify({pack:PACK,reusedCandidate:!!CANDIDATE,pass,fail,failures},null,2)+'\n');
+fs.writeFileSync(path.join(OUT,'report.json'),JSON.stringify({pack:PACK,reusedCandidate:!!CANDIDATE,desktopOnly:process.env.FORMA_TEST_DESKTOP_ONLY==='1',pass,fail,failures},null,2)+'\n');
 if (fail) { console.log('失败项：' + failures.join('、')); process.exitCode = 1; }

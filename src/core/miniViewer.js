@@ -22,6 +22,7 @@ export function createMiniViewer({
   cameraFov = 38,
   onReady,
   onError,
+  onMotionChange,
 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
@@ -61,6 +62,7 @@ export function createMiniViewer({
     controls.minDistance = 2.2;
     controls.maxDistance = 9;
     controls.target.set(0, 0, 0);
+    controls.enablePan = false;
     if (pageScroll) {
       controls.enableZoom = false;
       renderer.domElement.style.touchAction = 'pan-y pinch-zoom';
@@ -93,9 +95,10 @@ export function createMiniViewer({
       root.add(model);
       stats.textures=textures.size;stats.maxTextureWidth=Math.max(0,...[...textures].map(t=>t.image?.width||0));
       frame();
+      start();
       resolve(stats);
       onReady?.(stats);
-    }, undefined, (err) => { onError?.(err); resolve(null); });
+    }, undefined, (err) => { if(!disposed)onError?.(err); resolve(null); });
   });
 
   // ---- 尺寸与渲染循环 ----
@@ -109,22 +112,56 @@ export function createMiniViewer({
     if(bounds){applyView(camera,cameraControls,bounds,current);framed=true;}
     render();
   }
-  let raf = 0, running = false;
+  let raf = 0, running = false, visible = true;
   const clock = new THREE.Clock();
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(controls){controls.enableDamping=!reduced;controls.autoRotate=!reduced&&autoRotateSpeed>0;controls.autoRotateSpeed=autoRotateSpeed*30;controls.addEventListener('change',()=>{if(reduced)render();});}
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(controls){
+    controls.enableDamping=!reduced.matches;
+    controls.autoRotate=!reduced.matches&&autoRotateSpeed>0;
+    controls.autoRotateSpeed=autoRotateSpeed*30;
+    controls.addEventListener('change',()=>{if(!running){render();start();}});
+    controls.addEventListener('start',()=>setAutoRotate(false));
+  }
   function render(){if(!disposed&&!document.hidden&&renderer.domElement.getClientRects().length)renderer.render(scene,camera);}
 
   function tick() {
-    raf = requestAnimationFrame(tick);
-    const dt = clock.getDelta();
-    if(document.hidden)return;
-    controls?.update(dt);
-    renderer.render(scene, camera);
+    raf=0;
+    if(disposed||document.hidden||!visible){running=false;return;}
+    const changed=controls?.update(Math.min(clock.getDelta(),.1));
+    render();
+    if(controls?.autoRotate||changed)raf=requestAnimationFrame(tick);
+    else running=false;
   }
-  function start() { if (running || disposed || document.hidden) return; if(reduced){render();return;}running = true; clock.start(); tick(); }
+  function start() { if (running || disposed || !model || !visible || document.hidden) return; running = true; clock.start(); raf=requestAnimationFrame(tick); }
   function stop() { running = false; cancelAnimationFrame(raf); }
-  const io = new IntersectionObserver(([e]) => { e.isIntersecting ? start() : stop(); }, { threshold: 0.02 });
+  function setAutoRotate(enabled){
+    if(!controls||disposed)return;
+    controls.autoRotate=Boolean(enabled);
+    onMotionChange?.(controls.autoRotate);start();
+  }
+  function resetView(){
+    if(!bounds||disposed)return;
+    setAutoRotate(false);
+    // Drain damping before restoring the stored view; do not retain drag momentum.
+    const damping=controls?.enableDamping;
+    if(controls){controls.enableDamping=false;controls.update(0);}
+    applyView(camera,cameraControls,bounds,view);
+    if(controls)controls.enableDamping=damping;
+    render();
+  }
+  function rotate(yaw,pitch=0){
+    if(!controls||!bounds||disposed)return;
+    setAutoRotate(false);controls.rotateLeft(yaw);controls.rotateUp(pitch);render();start();
+  }
+  function preference(){
+    if(!controls)return;
+    controls.enableDamping=!reduced.matches;
+    if(reduced.matches)setAutoRotate(false);
+  }
+  reduced.addEventListener('change',preference);
+  const contextLost=e=>{if(!disposed){e.preventDefault();stop();onError?.(new Error('webglcontextlost'));}};
+  renderer.domElement.addEventListener('webglcontextlost',contextLost);
+  const io = new IntersectionObserver(([e]) => { visible=e.isIntersecting;visible ? start() : stop(); }, { threshold: 0.02 });
   io.observe(container);
   const visibility=()=>document.hidden?stop():container.getClientRects().length&&start();
   document.addEventListener('visibilitychange',visibility);
@@ -135,6 +172,8 @@ export function createMiniViewer({
   function dispose() {
     if(disposed)return;disposed=true;
     stop();
+    reduced.removeEventListener('change',preference);
+    renderer.domElement.removeEventListener('webglcontextlost',contextLost);
     document.removeEventListener('visibilitychange',visibility);
     io.disconnect(); ro.disconnect(); controls?.dispose();
     scene.traverse((o) => {
@@ -151,6 +190,6 @@ export function createMiniViewer({
     renderer.domElement.remove();
   }
 
-  return { loadPromise, stats, dispose, start, stop, render, renderer, scene, camera, controls, root,
+  return { loadPromise, stats, dispose, start, stop, render, resetView, rotate, setAutoRotate, renderer, scene, camera, controls, root,
     get modelRoot() { return model; }, get running() { return running; } };
 }

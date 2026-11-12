@@ -7,7 +7,7 @@ import { spawn, execFileSync } from 'node:child_process';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const only = args.find((arg) => arg.startsWith('--only='))?.slice(7);
-if (only && !['server', 'render', 'ui', 'import', 'extended', 'shots', 'pipeline', 'agent', 'ops', 'batch', 'proxy', 'opparams', 'compare', 'fbxtex', 'vendor', 'workspaces', 'layout', 'release', 'audit', 'compare-ui', 'fbxtex-ui', 'workflow', 'formats', 'agent-stability', 'agent-live', 'production-visual', 'art-repair', 'quality', 'providers', 'fbx-materials', 'local-security', 'geometry-semantics', 'performance', 'cdp', 'portfolio', 'portfolio-models', 'design', 'calibration', 'closeout', 'face-candidate', 'native-zoom'].includes(only)) {
+if (only && !['server', 'render', 'ui', 'import', 'extended', 'shots', 'pipeline', 'agent', 'ops', 'batch', 'proxy', 'opparams', 'compare', 'fbxtex', 'vendor', 'workspaces', 'layout', 'release', 'audit', 'compare-ui', 'fbxtex-ui', 'workflow', 'formats', 'agent-stability', 'agent-live', 'production-visual', 'art-repair', 'quality', 'providers', 'fbx-materials', 'local-security', 'geometry-semantics', 'performance', 'cdp', 'portfolio', 'portfolio-models', 'design', 'calibration', 'closeout', 'face-candidate', 'native-zoom', 'viewing-quality'].includes(only)) {
   console.error('未知测试组：' + only); process.exit(2);
 }
 const out = path.resolve(process.env.FORMA_TEST_OUTPUT_DIR || path.join(ROOT, 'test-out', 'suite-' + new Date().toISOString().replace(/[:.]/g, '-')));
@@ -65,6 +65,14 @@ try {
     server.once('exit', (code) => { clearTimeout(timer); reject(new Error('本地服务器提前退出：' + code + '\n' + log)); });
   });
   console.log('测试地址：' + env.FORMA_BASE);
+  if(only==='viewing-quality'){
+    await check('viewing-quality','tools/viewing-quality-test.mjs');
+    await check('gallery-recovery','tools/gallery-recovery-test.mjs');
+    await check('portfolio-models','tools/portfolio-model-test.mjs');
+    await check('calibration','tools/render-calibration-test.mjs');
+    await check('studio-regression','tools/studio-regression-test.mjs');
+    await check('launch-conflict','tools/launch-conflict-test.mjs');
+  }
   if (!only || only === 'vendor') {
     await check('vendor', 'tools/vendor-three.mjs', ['--check']);
     // 扫描器自身的正负样本：防止把字符串字面量 'import' 误判为模块说明符，

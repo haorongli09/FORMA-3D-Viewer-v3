@@ -3,12 +3,12 @@
   "entry": "index.html",
   "edition": "showcase",
   "totals": {
-    "files": 115,
-    "bytes": 32942168,
+    "files": 116,
+    "bytes": 32960131,
     "byKind": {
       "html-link": 7,
       "runtime-asset": 25,
-      "module": 75,
+      "module": 76,
       "provenance": 1,
       "entry": 2,
       "preview": 2,
@@ -193,8 +193,8 @@
     {
       "path": "index.html",
       "kind": "entry",
-      "bytes": 20208,
-      "sha256": "797b9d3dd4fb66dd"
+      "bytes": 20191,
+      "sha256": "33b51bc02f761f5b"
     },
     {
       "path": "local-http.mjs",
@@ -223,8 +223,8 @@
     {
       "path": "src/core/miniViewer.js",
       "kind": "module",
-      "bytes": 6810,
-      "sha256": "042e49ba2cd8fb99"
+      "bytes": 8444,
+      "sha256": "57a6598c574b3016"
     },
     {
       "path": "src/core/router.js",
@@ -235,8 +235,8 @@
     {
       "path": "src/core/viewer.js",
       "kind": "module",
-      "bytes": 17973,
-      "sha256": "afb9b86a36cbef95"
+      "bytes": 18180,
+      "sha256": "7eb26b5a0e9d4b89"
     },
     {
       "path": "src/lighting/environment.js",
@@ -259,8 +259,8 @@
     {
       "path": "src/loaders/errors.js",
       "kind": "module",
-      "bytes": 4345,
-      "sha256": "4329ed2198fdcdd0"
+      "bytes": 4306,
+      "sha256": "5c2b80309aefa555"
     },
     {
       "path": "src/loaders/importers.js",
@@ -283,8 +283,8 @@
     {
       "path": "src/main.js",
       "kind": "entry",
-      "bytes": 24366,
-      "sha256": "12c459c8308cd980"
+      "bytes": 26704,
+      "sha256": "2333bf9c35b7fff8"
     },
     {
       "path": "src/materials/override.js",
@@ -319,14 +319,14 @@
     {
       "path": "src/net/api.js",
       "kind": "module",
-      "bytes": 3307,
-      "sha256": "4a8f6ee4b83fe4d3"
+      "bytes": 3323,
+      "sha256": "5e248c630fe2e40a"
     },
     {
       "path": "src/pages/collection.js",
       "kind": "module",
-      "bytes": 3082,
-      "sha256": "398d095f02bc9fe6"
+      "bytes": 3125,
+      "sha256": "a041da1a97069c48"
     },
     {
       "path": "src/pages/exhibitionScene.js",
@@ -355,8 +355,8 @@
     {
       "path": "src/pages/work.js",
       "kind": "module",
-      "bytes": 5106,
-      "sha256": "8dd4b9c41f8147b2"
+      "bytes": 8007,
+      "sha256": "981c68da42f9a149"
     },
     {
       "path": "src/post/composer.js",
@@ -391,8 +391,8 @@
     {
       "path": "src/studio/core.js",
       "kind": "module",
-      "bytes": 36108,
-      "sha256": "4ee04301e549a3aa"
+      "bytes": 38641,
+      "sha256": "4a2c2351ac7aa134"
     },
     {
       "path": "src/studio/dock.js",
@@ -409,14 +409,20 @@
     {
       "path": "src/studio/panes.js",
       "kind": "module",
-      "bytes": 30199,
-      "sha256": "d5925739354a3ac1"
+      "bytes": 31724,
+      "sha256": "19cd23de4d390735"
+    },
+    {
+      "path": "src/studio/playground.js",
+      "kind": "module",
+      "bytes": 2028,
+      "sha256": "bed264d089eaa77f"
     },
     {
       "path": "src/studio/toolbar.js",
       "kind": "module",
-      "bytes": 7472,
-      "sha256": "76892470c2949107"
+      "bytes": 8258,
+      "sha256": "d1367c9663eadf88"
     },
     {
       "path": "src/studio/tree.js",
@@ -427,8 +433,8 @@
     {
       "path": "src/studio/ui.js",
       "kind": "module",
-      "bytes": 13916,
-      "sha256": "5834e60b147797df"
+      "bytes": 15382,
+      "sha256": "ce6e824fc7083d18"
     },
     {
       "path": "src/ui/brand.js",
@@ -463,8 +469,8 @@
     {
       "path": "src/ui/gallery.js",
       "kind": "module",
-      "bytes": 12096,
-      "sha256": "e9a4c4fd46f399b9"
+      "bytes": 12103,
+      "sha256": "bce347458219f423"
     },
     {
       "path": "src/ui/inspector.js",
@@ -487,8 +493,8 @@
     {
       "path": "src/ui/sidebar.js",
       "kind": "module",
-      "bytes": 8630,
-      "sha256": "74a4c54ad6d2605e"
+      "bytes": 8627,
+      "sha256": "4f4e97d2812514dd"
     },
     {
       "path": "src/utils/dispose.js",
@@ -517,8 +523,8 @@
     {
       "path": "styles/collection.css",
       "kind": "html-link",
-      "bytes": 4883,
-      "sha256": "9428c6266cb18b1a"
+      "bytes": 4952,
+      "sha256": "adcfc6702cb5e6fd"
     },
     {
       "path": "styles/curatorial-home.css",
@@ -529,8 +535,8 @@
     {
       "path": "styles/studio.css",
       "kind": "html-link",
-      "bytes": 44673,
-      "sha256": "41e5446f441fe68d"
+      "bytes": 45968,
+      "sha256": "f3ce12d7a1a598dc"
     },
     {
       "path": "styles/tokens.css",
@@ -541,8 +547,8 @@
     {
       "path": "styles/v5.css",
       "kind": "html-link",
-      "bytes": 34117,
-      "sha256": "65688789eac213e4"
+      "bytes": 35291,
+      "sha256": "e6bcd97528357614"
     },
     {
       "path": "vendor/fflate/LICENSE",

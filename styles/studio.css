@@ -486,6 +486,10 @@ body.gl-rail-hidden .gl-rail-restore { display: inline-flex; }
 /* Settings stay inside the inspector grid column: no backdrop or focus trap. */
 .gl-drawer { display:flex; flex-direction:column; min-height:0; width:100%; color:var(--v5-tx); }
 .gl-drawer[hidden] { display:none; }
+.gl-load-error { display:flex; align-items:center; justify-content:space-between; flex:none; gap:16px; margin:8px 16px 0; padding:12px 16px; border:1px solid var(--v5-line); border-left:2px solid var(--v5-gold-300); border-radius:6px; background:var(--v5-bg-surface); font-size:13px; }
+.gl-load-error p { margin:4px 0 0; color:var(--v5-tx-lo); }
+.gl-load-error .gl-btn { flex:none; min-height:40px; }
+.gl-load-error[hidden],body:not(.mode-gallery) .gl-load-error { display:none; }
 body.mode-gallery .inspector-body:has(.gl-drawer:not([hidden])) { display:flex; flex-direction:column; overflow:hidden; padding:0; }
 body.mode-gallery .gl-drawer:not([hidden]) { flex:1; }
 .gl-curation, .gl-stage-controls { display:none; }

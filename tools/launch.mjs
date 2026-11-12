@@ -27,10 +27,11 @@ function portInUse(port) {
   });
 }
 
-function waitHealthy(url, timeoutMs = 15000) {
+function waitHealthy(url, child, timeoutMs = 15000) {
   const t0 = Date.now();
   return new Promise((resolve) => {
     const probe = async () => {
+      if(shuttingDown || child.exitCode !== null) return resolve(false);
       try {
         const r = await fetch(url, { signal: AbortSignal.timeout(1500) });
         if (r.ok) return resolve(true);
@@ -45,6 +46,7 @@ function waitHealthy(url, timeoutMs = 15000) {
 function start(name, args, env, color) {
   const child = spawn(NODE_EXE, args, {
     cwd: ROOT,
+    windowsHide: true,
     env: { ...process.env, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -53,12 +55,13 @@ function start(name, args, env, color) {
   child.stdout.on('data', (b) => process.stdout.write(b.toString().split('\n').filter(Boolean).map((l) => `${tag} ${l}`).join('\n') + '\n'));
   child.stderr.on('data', (b) => process.stderr.write(b.toString().split('\n').filter(Boolean).map((l) => `${tag} ${l}`).join('\n') + '\n'));
   child.on('exit', (code) => {
-    if (!shuttingDown) say(`\n!! ${name} 意外退出 (code=${code})。请检查上方日志；常见原因：端口被占用或依赖缺失。`);
+    if (!shuttingDown) { say(`\n!! ${name} 意外退出 (code=${code})。请检查上方日志；常见原因：端口被占用或依赖缺失。`); cleanup(1); }
   });
+  child.on('error',error=>{say(`!! ${name} 启动失败：${error.message}`);cleanup(1);});
   return child;
 }
 
-async function cleanup() {
+async function cleanup(exitCode=0) {
   if (shuttingDown) return;
   shuttingDown = true;
   say('\n正在停止 FORMA 服务…');
@@ -66,11 +69,11 @@ async function cleanup() {
     try { c.kill(); } catch { /* 已退出 */ }
   }
   // 给子进程一点时间退出；Windows 上 node 的 kill() 发送终止信号即可
-  setTimeout(() => process.exit(0), 600);
+  return new Promise(()=>setTimeout(() => process.exit(exitCode), 600));
 }
 
-process.on('SIGINT', cleanup);
-process.on('SIGTERM', cleanup);
+process.on('SIGINT', ()=>cleanup());
+process.on('SIGTERM', ()=>cleanup());
 process.on('exit', () => { for (const c of children) { try { c.kill(); } catch { /* noop */ } } });
 
 say('==============================================');
@@ -78,29 +81,33 @@ say('  FORMA V5 · 本地完整版');
 say('  数字展厅 + AI 资产管线（分析/优化/导出）');
 say('==============================================\n');
 
-// 0) 端口预检：被占用说明服务已在运行或端口冲突
-if (await portInUse(BACKEND_PORT)) {
-  say(`⚠ 端口 ${BACKEND_PORT} 已被占用——AI 管线后端可能已在运行。`);
-  say('  如需重启请先关闭旧的 node 窗口，或设置 FORMA_BACKEND_PORT 换端口。\n');
-} else {
-  say(`• 启动 AI 管线后端 :${BACKEND_PORT} …`);
-  start('后端', ['backend/server.mjs'], { FORMA_BACKEND_PORT: String(BACKEND_PORT) });
-  const ok = await waitHealthy(`http://127.0.0.1:${BACKEND_PORT}/api/health`);
-  say(ok ? `  ✓ 后端就绪 (http://127.0.0.1:${BACKEND_PORT})\n`
-    : '  ✗ 后端健康检查超时——AI 功能可能不可用，请查看下方日志。\n');
+// Never reuse an occupied port: it may belong to another checkout or private workspace.
+if(![BACKEND_PORT,FRONT_PORT].every(p=>Number.isInteger(p)&&p>0&&p<=65535)||BACKEND_PORT===FRONT_PORT){
+  say('✗ PORT 与 FORMA_BACKEND_PORT 必须是不同的有效端口（1–65535）。');process.exit(1);
 }
-
-if (await portInUse(FRONT_PORT)) {
-  say(`⚠ 端口 ${FRONT_PORT} 已被占用——前端可能已在运行，直接打开浏览器。`);
-} else {
-  say(`• 启动前端服务 :${FRONT_PORT} …`);
-  start('前端', ['serve.mjs'], { PORT: String(FRONT_PORT), FORMA_BACKEND: `http://127.0.0.1:${BACKEND_PORT}` });
-  await new Promise((r) => setTimeout(r, 1200));
+for(const [label,port,variable] of [['后端',BACKEND_PORT,'FORMA_BACKEND_PORT'],['前端',FRONT_PORT,'PORT']]){
+  if(await portInUse(port)){
+    say(`✗ ${label}端口 ${port} 已被占用，未启动或打开任何页面。`);
+    say(`  请使用已确认的原服务地址，或设置 ${variable} 为空闲端口后重试；其他服务保持运行。`);
+    process.exit(1);
+  }
+}
+say(`工程目录：${ROOT}\n`);
+say(`• 启动 AI 管线后端 :${BACKEND_PORT} …`);
+const backend=start('后端',['backend/server.mjs'],{FORMA_BACKEND_PORT:String(BACKEND_PORT)});
+if(!await waitHealthy(`http://127.0.0.1:${BACKEND_PORT}/api/health`,backend)){
+  say('✗ 后端未就绪，本次启动已停止；请检查日志和项目依赖。');await cleanup(1);
+}
+say(`  ✓ 后端就绪 (http://127.0.0.1:${BACKEND_PORT})\n`);
+say(`• 启动前端服务 :${FRONT_PORT} …`);
+const frontend=start('前端',['serve.mjs'],{PORT:String(FRONT_PORT),FORMA_BACKEND:`http://127.0.0.1:${BACKEND_PORT}`});
+if(!await waitHealthy(`http://127.0.0.1:${FRONT_PORT}/`,frontend)){
+  say('✗ 前端未就绪，本次启动已停止；请检查日志。');await cleanup(1);
 }
 
 const url = `http://127.0.0.1:${FRONT_PORT}/#/`;
 say(`\n✓ 启动完成：${url}`);
-say('  浏览器将自动打开；关闭本窗口或按 Ctrl+C 即停止全部服务。\n');
+say(process.env.FORMA_NO_OPEN==='1'?'  自动打开已关闭；按 Ctrl+C 停止本次服务。\n':'  浏览器将自动打开；关闭本窗口或按 Ctrl+C 停止本次服务。\n');
 
 // 打开默认浏览器（Windows）
 if (process.platform === 'win32' && process.env.FORMA_NO_OPEN !== '1') {
