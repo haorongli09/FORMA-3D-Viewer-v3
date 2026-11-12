@@ -1,0 +1,475 @@
+{
+  "stage": "Desktop clarity; awaiting user approval before phone design",
+  "createdAt": "2026-11-12T10:41:34.0025050Z",
+  "code": "b5b8546ef42f77a8fa12c2ba3a225230c5b648f9",
+  "baseline": "69a6832eada7356f5ec1d216a5ed3dfd245dac77",
+  "desktop": {
+    "checks": [
+      "desktop model gains at least 30px with same viewport width",
+      "one visible reset control with every quick operation retained",
+      "sheng reading and detail link match actual model",
+      "dan reading and detail link match actual model",
+      "jing-red reading and detail link match actual model",
+      "jing-yellow reading and detail link match actual model",
+      "jing-white reading and detail link match actual model",
+      "Gallery detail link reaches corresponding real work",
+      "right settings retain normal model brightness and interaction",
+      "close settings returns to artwork reading",
+      "aether identity separates live scene from disk version",
+      "aether Material Lab describes actual live conversion boundary",
+      "aether one editable entry per actual material object",
+      "aether shared material clearly identifies affected meshes",
+      "aether shared edit reaches all its meshes without changing other materials",
+      "aether selected material and displayed roughness follow actual edit",
+      "aether preview keeps lighting visible without claiming saved version",
+      "flux identity separates live scene from disk version",
+      "flux Material Lab describes actual live conversion boundary",
+      "flux one editable entry per actual material object",
+      "flux shared material clearly identifies affected meshes",
+      "flux shared edit reaches all its meshes without changing other materials",
+      "flux selected material and displayed roughness follow actual edit",
+      "flux preview keeps lighting visible without claiming saved version",
+      "prism identity separates live scene from disk version",
+      "prism Material Lab describes actual live conversion boundary",
+      "prism one editable entry per actual material object",
+      "prism shared material clearly identifies affected meshes",
+      "prism shared edit reaches all its meshes without changing other materials",
+      "prism selected material and displayed roughness follow actual edit",
+      "prism preview keeps lighting visible without claiming saved version",
+      "real conversion is labeled Original with original file identity",
+      "asset Material Lab explains new version instead of overwriting",
+      "dirty draft stays explicitly unsaved on Original",
+      "saved badge follows actual verified version",
+      "long asset name remains visible and does not overlap state",
+      "1440px Gallery keeps five works and footer actions in view",
+      "no uncaught browser exceptions"
+    ],
+    "errors": [],
+    "metrics": {
+      "baselineViewport": {
+        "width": 806,
+        "height": 361
+      },
+      "candidateViewport": {
+        "width": 806,
+        "height": 413
+      },
+      "aether": {
+        "materialEntries": 6,
+        "sharedMeshes": 12
+      },
+      "flux": {
+        "materialEntries": 3,
+        "sharedMeshes": 2
+      },
+      "prism": {
+        "materialEntries": 3,
+        "sharedMeshes": 9
+      }
+    },
+    "scope": "Desktop only; phone-specific design awaits desktop approval."
+  },
+  "materialObservationBefore": [
+    {
+      "id": "aether",
+      "meshMaterialUses": [
+        1,
+        1,
+        1,
+        3,
+        12,
+        7
+      ],
+      "uniqueMaterials": 6,
+      "rows": 25
+    },
+    {
+      "id": "flux",
+      "meshMaterialUses": [
+        1,
+        1,
+        2
+      ],
+      "uniqueMaterials": 3,
+      "rows": 4
+    },
+    {
+      "id": "prism",
+      "meshMaterialUses": [
+        9,
+        1,
+        1
+      ],
+      "uniqueMaterials": 3,
+      "rows": 11
+    }
+  ],
+  "studio": {
+    "checks": [
+      "aether actual material preview changes",
+      "aether lighting stays accessible with Material Lab",
+      "aether actual GLB matches live geometry and validates",
+      "flux actual material preview changes",
+      "flux lighting stays accessible with Material Lab",
+      "flux actual GLB matches live geometry and validates",
+      "prism actual material preview changes",
+      "prism lighting stays accessible with Material Lab",
+      "prism actual GLB matches live geometry and validates",
+      "real figurine analysis matches viewport",
+      "material preview is clearly unsaved",
+      "save creates verified new version and real comparison",
+      "export uses saved version",
+      "reimport restores edited material and original triangle count",
+      "original asset bytes unchanged",
+      "converted experiment supports real geometry processing",
+      "unpublished experiments stay out of Gallery",
+      "no browser exceptions or paid AI calls"
+    ],
+    "errors": [],
+    "assets": [
+      {
+        "id": "Aether_Core-923e9a67",
+        "source": {
+          "type": "technical-playground",
+          "id": "aether",
+          "name": "Aether Core",
+          "validation": {
+            "numErrors": 0,
+            "numWarnings": 0,
+            "numInfos": 25,
+            "numHints": 0,
+            "messages": [
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/4/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/5/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/6/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/7/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/8/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/9/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/10/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/11/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/12/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/13/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/14/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/15/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/16/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/17/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/18/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/19/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/20/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/21/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/22/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/23/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/24/primitives/0/attributes/TEXCOORD_0"
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "version": 0,
+        "path": "backend/workspace/assets/Aether_Core-923e9a67/original/Aether Core.glb",
+        "tris": 52864,
+        "meshes": 25
+      },
+      {
+        "id": "Flux_Sculpture-5e6f82a0",
+        "source": {
+          "type": "technical-playground",
+          "id": "flux",
+          "name": "Flux Sculpture",
+          "validation": {
+            "numErrors": 0,
+            "numWarnings": 0,
+            "numInfos": 4,
+            "numHints": 0,
+            "messages": [
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "version": 0,
+        "path": "backend/workspace/assets/Flux_Sculpture-5e6f82a0/original/Flux Sculpture.glb",
+        "tris": 40528,
+        "meshes": 4
+      },
+      {
+        "id": "Prism_Array-6f45b08a",
+        "source": {
+          "type": "technical-playground",
+          "id": "prism",
+          "name": "Prism Array",
+          "validation": {
+            "numErrors": 0,
+            "numWarnings": 0,
+            "numInfos": 11,
+            "numHints": 0,
+            "messages": [
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/4/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/5/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/6/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/7/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/8/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/9/primitives/0/attributes/TEXCOORD_0"
+              },
+              {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/meshes/10/primitives/0/attributes/TEXCOORD_0"
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "version": 0,
+        "path": "backend/workspace/assets/Prism_Array-6f45b08a/original/Prism Array.glb",
+        "tris": 13172,
+        "meshes": 11
+      }
+    ],
+    "ai": "Unavailable model service simulated; no external AI invoked."
+  },
+  "gallery": {
+    "checks": [
+      "cached figurine actually visible after Studio return",
+      "failed selection preserves actual title, selection and URL",
+      "retry switches to requested real figurine",
+      "late failure cannot dismiss newer loading state",
+      "newest request owns Gallery model and route",
+      "late failed request cannot show Gallery error on homepage",
+      "reentry succeeds after cancelled request",
+      "Escape closes focused help dialog",
+      "no uncaught browser exceptions"
+    ],
+    "errors": []
+  },
+  "static": {
+    "pack": "D:\\haorongli09\\FORMA-3D-Viewer-琼剧五手办版\\FORMA-3D-Viewer-v3-viewing-quality\\test-out\\desktop-clarity-20261112\\static-candidate",
+    "reusedCandidate": true,
+    "desktopOnly": true,
+    "pass": 44,
+    "fail": 0,
+    "failures": []
+  },
+  "scope": {
+    "browser": "Windows Edge via tools/browser-test.mjs",
+    "desktopSizes": [
+      "1366x768",
+      "1440x900"
+    ],
+    "phone": "Deferred until desktop design approved; no phone testing in this stage",
+    "externalAI": "Not called",
+    "data": "Processing only in pre-existing isolated test snapshot; preview user asset retained",
+    "sourceProtection": "No tracked asset, vendor, backend or dependency changes relative to bb756c9"
+  },
+  "screenshots": [
+    "gallery-before-1366.png",
+    "gallery-after-1366.png",
+    "studio-live-1366.png",
+    "studio-version-1366.png"
+  ]
+}

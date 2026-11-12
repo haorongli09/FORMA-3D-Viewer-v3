@@ -1,6 +1,14 @@
 # CODEX-HANDOFF — 当前工程交接
 
-## 2026-11-12 当前接续
+## 2026-11-12 当前接续：电脑端信息与操作整理
+
+在下述观看质量候选上继续，代码 `b5b8546ef42f77a8fa12c2ba3a225230c5b648f9`。Gallery 压缩重复操作占用并补充真实作品说明；Studio 资产名 / 实时状态 / 版本分开，Material Lab 共享材质去重、选中与摘要同步，预览和落盘边界明确。保留原渲染、资产与处理逻辑。当前测试与少量前后证据以 [VIEWING-QUALITY.md](VIEWING-QUALITY.md) 最新段为准。
+
+同一 worktree / 分支，完整服务 5282 + 8882。`backend/workspace` 已有用户使用过的资产，不得再视为可清空的空测试库；写入验收仅用 `test-out/suite-2026-11-12T08-05-48-722Z/project`。新本地交付 `D:\FORMA-deliveries\2026-11-12-desktop-clarity`；旧源码备份和候选包保留。没有合并、推送、部署。
+
+用户最新顺序：手机版纳入后续完整交付，但先由用户确认电脑端设计。当前已给出真实桌面截图并询问是否可作为手机端基线；没有答复不能当作批准。下一步接收电脑端反馈；确认后才开始手机设计与触摸 / 响应式验收。当前完整目标仍未完成。
+
+## 2026-11-12 上一阶段：观看可靠性
 
 有效候选工作区为 `D:\haorongli09\FORMA-3D-Viewer-琼剧五手办版\FORMA-3D-Viewer-v3-viewing-quality`，分支 `feature/codex-v5-viewing-quality`；运行代码 `9f22c33863e7a417de08a44fd0682d0d8673e4e8`，基于用户选定 `bb756c97738c56226bc955422910a6806b82028b`。当前入口 5282/8882，离线 AI、独立数据。先读 [阶段记录](VIEWING-QUALITY.md) 和 TASK_STATE.md 当前段。
 
