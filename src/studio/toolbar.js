@@ -14,6 +14,7 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
     el('span', { class: 'st-crumb-app' }, 'AI STUDIO'),
     el('span', { class: 'st-crumb-sep' }, '/'),
     el('span', { class: 'st-crumb-item', id: 'stAssetName' }, '未选择资产'),
+    el('span', {class:'st-version-badge',id:'stCurrentVersion',hidden:true}),
   );
 
   const STATUS_TEXT = { unknown: '后端未检测', connecting: '连接中…', online: '后端已连接', offline: '后端未运行' };
@@ -92,14 +93,19 @@ export function createStudioToolbar({ core, toast, compareUI, getBatchIds, onRes
 
   function syncSave(){
     const s=core.state,status=s.materialSaveStatus;
+    const version=node.querySelector('#stCurrentVersion');
+    version.hidden=s.selectionStatus==='empty';
+    version.textContent=s.selectionStatus==='loading'?'载入中':s.selectionStatus==='error'?'未载入':s.playground?'实时实验':s.selectedVersion?'v'+s.selectedVersion:'Original';
+    version.dataset.kind=s.playground?'live':s.selectedVersion?'version':'original';
+    version.title=s.playground?'实时场景，没有磁盘版本':s.selectedVersion?'当前工作版本，原始文件保留':'原始文件；保存材质会生成新版本';
     convertBtn.hidden = !s.playground;
     convertBtn.disabled = s.converting || s.selectionStatus !== 'ready' || s.status !== 'online';
     convertBtn.textContent = s.converting ? '校验并导入…' : '转换为 GLB 并导入工作区';
     prepareBtn.hidden = !!s.playground;
     saveBtn.hidden = !!s.playground;
     if (s.playground) {
-      saveState.textContent = s.status === 'online' ? '实时实验 · 转换后管理版本' : '实时实验可用 · 导入需连接本地后端';
-      saveState.dataset.state = 'clean'; return;
+      saveState.textContent = s.selectionStatus==='loading'?'正在载入实验对象…':s.selectionStatus==='error'?'实验对象未载入 · 请重新选择':s.status === 'online' ? '临时预览 · 转换后保存到资产库' : '实时预览可用 · 导入需连接后端';
+      saveState.dataset.state = 'preview'; return;
     }
     saveState.textContent=status==='saving'?'正在保存…':status==='confirm'?'等待确认':status==='error'?'保存失败 · 草稿已保留':s.materialDirty?'未保存材质':s.selectionStatus==='ready'?'材质与版本一致':s.selectionStatus==='loading'?'正在载入…':'尚未选择资产';
     saveState.dataset.state=status==='error'?'error':s.materialDirty?'dirty':'clean';

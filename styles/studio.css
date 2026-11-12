@@ -493,6 +493,22 @@ body.gl-rail-hidden .gl-rail-restore { display: inline-flex; }
 body.mode-gallery .inspector-body:has(.gl-drawer:not([hidden])) { display:flex; flex-direction:column; overflow:hidden; padding:0; }
 body.mode-gallery .gl-drawer:not([hidden]) { flex:1; }
 .gl-curation, .gl-stage-controls { display:none; }
+.gl-stage-head { display:contents; }
+.gl-reading { margin:20px 0 24px; }
+.gl-reading[hidden] { display:none; }
+.gl-reading-line { color:var(--v5-gold-300); font-size:14px; line-height:1.6; margin:0 0 12px; }
+.gl-reading-copy { color:var(--v5-tx-lo); font-size:14px; line-height:1.9; margin:0 0 16px; }
+.gl-reading-link { color:var(--v5-tx); font-size:13px; text-decoration:underline; text-underline-offset:4px; }
+.gl-reading-link:hover { color:var(--v5-gold-300); }
+@media(min-width:981px) {
+  .gl-stage-head { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+  .gl-stage-head .gl-caption { min-width:0; }
+  body.mode-gallery .gl-stage-head .gl-actions { display:flex; flex:none; gap:8px; }
+  body.mode-gallery .gl-stage-head .gl-actions button { min-height:36px; padding:8px 18px; }
+  body.mode-gallery #resetChip { display:none; } /* Same action remains in #glReset next to the title. */
+  body.mode-gallery .gl-card-specs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 16px; border-top:1px solid var(--v5-line); padding-top:20px; }
+  body.mode-gallery .gl-card-eyebrow { font-size:12px; letter-spacing:.08em; }
+}
 body.mode-gallery .gl-curation { display:block; padding:40px 24px; }
 .gl-curation h2 { font:400 32px/1.3 var(--v5-ff-display); margin:20px 0; }
 .gl-curation p:not(.v5-eyebrow) { font-size:14px; line-height:1.9; color:var(--v5-tx-lo); }
@@ -651,6 +667,16 @@ body.mode-studio #studioRail {display:block !important;}
 .st-save-state { flex-shrink:0; color:var(--v5-ok); font-size:12px; }
 .st-save-state[data-state="dirty"] { color:var(--v5-warn); }
 .st-save-state[data-state="error"] { color:var(--v5-err); }
+.st-save-state[data-state="preview"] { color:var(--v5-tx-lo); }
+.st-version-badge { flex:none; padding:4px 7px; border:1px solid var(--v5-line-control); border-radius:4px; font:12px/1.3 var(--v5-ff-mono); color:var(--v5-tx); }
+.st-version-badge[data-kind="live"] { color:var(--v5-gold-300); border-color:var(--v5-line-gold); }
+.st-version-badge[hidden] { display:none; }
+@media(min-width:981px) {
+  .st-identity { flex-wrap:wrap; row-gap:6px; }
+  .st-identity .st-crumb { flex:1 1 280px; }
+  .st-identity .st-crumb-item { font-size:14px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; }
+  .st-identity .st-save-state { margin-left:auto; }
+}
 .st-toolbar .st-status { margin-left:auto; }
 .st-version-field { display:grid; gap:4px; margin-bottom:10px; font-size:12px; color:var(--v5-tx-lo); }
 .st-version-field select { width:100%; }

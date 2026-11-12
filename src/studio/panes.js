@@ -150,16 +150,25 @@ function materialPane({ viewer, core }) {
     el('button', { class: 'st-btn st-btn-primary', type: 'button', id: 'stMatSave' }, '保存为新版本'),
     el('button', { class: 'st-btn st-btn-ghost', type: 'button', id: 'stMatRefresh' }, '重新读取'),
   );
-  node.append(hint('调整先用于预览；保存后生成新的 Edited 版本。环境反射仅影响预览。'), actRow, listBox, editBox);
+  const purpose=hint('');purpose.id='stMaterialPurpose';
+  node.append(purpose, actRow, listBox, editBox);
 
   // 原始值快照：只在首次读取时记录，供「还原」使用（WeakMap 天然随对象回收）
   const originals = new WeakMap();
+  const materialRows = new Map();
   let selected = null;
   let undo=[],redo=[],editKey=null;
   const draftStatus=el('p',{class:'st-hint',id:'stMatDraft',role:'status'},'选择材质开始编辑');
   actRow.after(draftStatus);
   const capture=m=>({color:m.color?.getHex(),metalness:m.metalness,roughness:m.roughness,envMapIntensity:m.envMapIntensity,emissiveIntensity:m.emissiveIntensity,opacity:m.opacity,transparent:m.transparent,side:m.side});
   function restore(m,values){if(m.color&&values.color!=null)m.color.setHex(values.color);for(const k of Object.keys(values))if(k!=='color'&&values[k]!=null)m[k]=values[k];m.needsUpdate=true;viewer.render?.();}
+  function syncRows(){
+    for(const [mat,{row,uses}] of materialRows){
+      const active=selected?.material===mat,f=matFacts(mat);
+      row.classList.toggle('is-active',active);row.setAttribute('aria-pressed',String(active));
+      row.querySelector('.st-mat-meta').textContent=`${uses>1?`共享于 ${uses} 个网格 · `:''}${f.slots.length} 贴图 · M${Number(f.metalness ?? 0).toFixed(2)} / R${Number(f.roughness ?? 0).toFixed(2)}`;
+    }
+  }
   function syncDraft(){
     const mat=selected?.material,base=mat&&originals.get(mat),now=mat&&capture(mat);
     const dirty=!!base&&Object.keys(now).some(k=>k!=='envMapIntensity'&&now[k]!==base[k]);
@@ -167,6 +176,7 @@ function materialPane({ viewer, core }) {
     node.querySelector('#stMatSave').hidden=!!core.state.playground;
     draftStatus.textContent=core.state.playground?'实时材质实验 · 转换 GLB 保存当前快照；环境反射仅预览':dirty?'未保存 · 当前材质预览；保存生成新版本':mat?'已与当前版本一致 · 环境反射仅预览':'选择材质开始编辑';
     node.querySelector('#stMatUndo').disabled=!undo.length;node.querySelector('#stMatRedo').disabled=!redo.length;
+    syncRows();
   }
   function beginEdit(key){if(editKey!==key){undo.push(capture(selected.material));if(undo.length>50)undo.shift();redo=[];editKey=key;}}
 
@@ -187,6 +197,7 @@ function materialPane({ viewer, core }) {
     const f = matFacts(mat);
 
     editBox.append(el('div', { class: 'st-subhead' }, selected.name));
+    if(selected.uses>1)editBox.append(hint(`此材质由 ${selected.uses} 个网格共享，调整会同时作用于这些网格。`));
     editBox.append(rows(
       kv('类型', f.type),
       kv('贴图槽', f.slots.length ? f.slots.map((s) => s.slot).join(', ') : '无'),
@@ -240,40 +251,45 @@ function materialPane({ viewer, core }) {
 
   function update() {
     listBox.innerHTML = '';
+    materialRows.clear();
+    purpose.textContent=core.state.playground
+      ?'实时实验：调整只保留在当前预览。使用顶部“转换为 GLB 并导入工作区”保存几何与基础材质；灯光和后期不会写入文件。'
+      :'材质调整先用于预览。保存会生成新的 Edited 版本，保留 Original；环境反射仅影响预览。';
     node.querySelector('#stMatSave').hidden=!!core.state.playground;
     const meshes = core.state.selectionStatus === 'ready' ? collectMeshes(viewer.modelRoot) : [];
     if (selected && !meshes.includes(selected.mesh)) {selected = null;undo=[];redo=[];editKey=null;syncDraft();}
     if (!meshes.length) { listBox.append(hint('当前视口没有网格——先在资源树里选中资产并载入。')); selected = null; renderEdit(); return; }
-    const seen = new Set();
+    const materials = new Map();
+    for(const mesh of meshes){
+      for(const mat of new Set(Array.isArray(mesh.material)?mesh.material:[mesh.material])){
+        if(!mat)continue;
+        const entry=materials.get(mat);
+        if(entry)entry.uses+=1;
+        else materials.set(mat,{mesh,uses:1});
+      }
+    }
     let idx = 0;
-    for (const mesh of meshes) {
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      mats.forEach((mat, mi) => {
-        if (!mat) return;
+    for (const [mat,{mesh,uses}] of materials) {
         const raw=mat.name||mesh.name||'';
         const generated=!raw||/[a-f\d]{8}-[a-f\d-]{20,}/i.test(raw)||/^(?:tripo|mesh|material)(?:[_ .-].*)?$/i.test(raw);
-        const name=generated?`材质 ${String(idx+1).padStart(2,'0')}${mats.length>1?' · '+(mi+1):''}`:raw;
-        const key = name + '|' + (mat.uuid || '');
-        if (seen.has(key)) return;
-        seen.add(key);
-        const f = matFacts(mat);
-        const row = el('button', { class: 'st-mat-row' + (selected && selected.mesh === mesh && selected.material === mat ? ' is-active' : ''), type: 'button', 'data-mat': key },
+        const name=generated?`材质 ${String(idx+1).padStart(2,'0')}`:raw;
+        const row = el('button', { class: 'st-mat-row', type: 'button', 'data-mat': mat.uuid },
           el('span', { class: 'st-mat-name' }, name),
-          el('span', { class: 'st-mat-meta' }, `${f.slots.length} 贴图 · M${Number(f.metalness ?? 0).toFixed(2)} / R${Number(f.roughness ?? 0).toFixed(2)}`),
+          el('span', { class: 'st-mat-meta' }),
         );
+        materialRows.set(mat,{row,uses});
         row.addEventListener('click', () => {
           if(selected?.material!==mat){
             if(core.state.materialDirty&&!window.confirm('当前材质尚未保存。放弃修改并编辑另一材质？'))return;
             if(selected && !core.state.playground){const base=originals.get(selected.material);if(base)restore(selected.material,base);}
             undo=[];redo=[];editKey=null;
           }
-          selected = { mesh, material: mat, name };renderEdit();syncDraft();
+          selected = { mesh, material: mat, name, uses };renderEdit();syncDraft();
         });
         listBox.append(row);
-      });
       idx += 1;
     }
-    renderEdit();
+    syncRows();renderEdit();
   }
 
   node.querySelector('#stMatReset').addEventListener('click', () => {

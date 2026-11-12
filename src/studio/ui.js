@@ -204,7 +204,7 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
         if (!core.state.lastRun) dock.activate('process');
         dock.clearConfirm();
         const asset = core.state.assets.find((a) => a.id === payload);
-        toolbar.setAsset(core.state.playground ? core.state.playground.name + ' · 载入中' : asset?.name || payload || null);
+        toolbar.setAsset(core.state.playground ? core.state.playground.name : asset?.name || payload || null);
         tree.renderAssets();
         tree.renderVersions(payload);
         labs.updateAll();
@@ -213,7 +213,7 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
       case 'selection':
         if (matchMedia('(max-width:650px)').matches) toolbar.closePanels();
         syncMode();
-        toolbar.setAsset(core.state.playground ? core.state.playground.name + ' · 实时实验' : core.state.selection ? core.state.selection.name + ' · ' + (core.state.selectedVersion ? 'v' + core.state.selectedVersion : 'Original') : '载入失败');
+        toolbar.setAsset(core.state.playground ? core.state.playground.name : core.state.selection ? core.state.selection.name : '载入失败');
         tree.renderVersions(core.state.selectedAsset);
         labs.updateAll();
         break;

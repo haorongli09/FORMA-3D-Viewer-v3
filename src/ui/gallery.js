@@ -6,6 +6,7 @@
 //  · 生产工具（AI Pipeline / 后端状态 / 任务执行）在 Gallery 下彻底隐藏
 //  · 程序化 Technical Demos 与五件正式作品在侧栏里明确分开
 import { $, $$, el, toast } from '../utils/dom.js';
+import { CULTURE } from '../models/curation.js';
 
 const ADV_TITLES = ['相机与环境', '灯光', '材质', '后期处理', '显示与动效', '动画'];
 
@@ -28,11 +29,15 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
   // ---- 观展信息条（右栏顶部）：真实来自当前展品的名称/行当/三角面 ----
   const info = el('section', { class: 'gl-card', id: 'glCard' },
     el('div', { class: 'gl-card-head' },
-      el('span', { class: 'gl-card-eyebrow', id: 'glRole' }, 'Exhibit'),
+      el('span', { class: 'gl-card-eyebrow', id: 'glRole' }, '作品信息'),
       el('span', { class: 'gl-card-index', id: 'glIndex' }, '01 / 05'),
     ),
     el('h2', { class: 'gl-card-title', id: 'glTitle' }, '生角'),
     el('p', { class: 'gl-card-sub', id: 'glSub' }, 'SHENG'),
+    el('div',{class:'gl-reading',id:'glReading'},
+      el('p',{class:'gl-reading-line',id:'glReadingLine'}),
+      el('p',{class:'gl-reading-copy',id:'glReadingCopy'}),
+      el('a',{class:'gl-reading-link',id:'glDetailLink',href:'#/work/sheng'},'作品详情 ↗')),
     el('dl', { class: 'gl-card-specs', id: 'glSpecs' },
       el('div', {}, el('dt', {}, '三角形'), el('dd', { id: 'glTris' }, '—')),
       el('div', {}, el('dt', {}, '顶点'), el('dd', { id: 'glVerts' }, '—')),
@@ -114,7 +119,7 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
   const previous=el('button',{type:'button',id:'glPrevious'},'← 上一件');
   const next=el('button',{type:'button',id:'glNext'},'下一件 →');
   const selectionNav=el('div',{class:'gl-selection-nav'},previous,position,next);
-  const footer=el('div',{class:'gl-stage-controls'},caption,actions,selectionNav,strip);
+  const footer=el('div',{class:'gl-stage-controls'},el('div',{class:'gl-stage-head'},caption,actions),selectionNav,strip);
   for(const [button,delta] of [[previous,-1],[next,1]])button.addEventListener('click',()=>{
     const cards=[...strip.querySelectorAll('.asset')],index=cards.findIndex(n=>n.classList.contains('selected'));
     cards[index+delta]?.click();
@@ -186,8 +191,15 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
     info.querySelector('#glVerts').textContent = (st.verts ?? entry.verts ?? '—').toLocaleString('en-US');
     info.querySelector('#glMeshes').textContent = String(st.meshes ?? '—');
     info.querySelector('#glFormat').textContent = String(st.format || 'glb').toUpperCase();
-    info.querySelector('#glRole').textContent = entry.group === 'demos' ? 'Technical Demo' : 'Exhibit';
+    info.querySelector('#glRole').textContent = entry.group === 'demos' ? '技术实验' : '作品信息';
     info.querySelector('#glIndex').textContent = entry.group === 'demos' ? 'DEMO' : ($('objNum')?.textContent || '');
+    const culture=CULTURE[entry.id];
+    info.querySelector('#glReading').hidden=!culture;
+    if(culture){
+      info.querySelector('#glReadingLine').textContent=culture.line;
+      info.querySelector('#glReadingCopy').textContent=culture.desc;
+      info.querySelector('#glDetailLink').href='#/work/'+entry.id;
+    }
     info.querySelector('#glNote').textContent = entry.group === 'demos'
       ? '技术演示：由 Three.js 内置几何体实时生成，用于验证材质与渲染管线，不是角色建模作品。'
       : '拖动旋转 · 滚轮缩放 · Space 自动旋转 · P 导出 PNG';

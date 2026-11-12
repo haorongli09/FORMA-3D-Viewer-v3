@@ -3,12 +3,12 @@
   "entry": "index.html",
   "edition": "showcase",
   "totals": {
-    "files": 116,
-    "bytes": 32960131,
+    "files": 117,
+    "bytes": 32964246,
     "byKind": {
       "html-link": 7,
       "runtime-asset": 25,
-      "module": 76,
+      "module": 77,
       "provenance": 1,
       "entry": 2,
       "preview": 2,
@@ -299,6 +299,12 @@
       "sha256": "200aec0741d533d7"
     },
     {
+      "path": "src/models/curation.js",
+      "kind": "module",
+      "bytes": 998,
+      "sha256": "51c77e95049f48ad"
+    },
+    {
       "path": "src/models/library.js",
       "kind": "module",
       "bytes": 981,
@@ -355,8 +361,8 @@
     {
       "path": "src/pages/work.js",
       "kind": "module",
-      "bytes": 8007,
-      "sha256": "981c68da42f9a149"
+      "bytes": 7125,
+      "sha256": "ccb98a9027093acc"
     },
     {
       "path": "src/post/composer.js",
@@ -409,8 +415,8 @@
     {
       "path": "src/studio/panes.js",
       "kind": "module",
-      "bytes": 31724,
-      "sha256": "19cd23de4d390735"
+      "bytes": 32552,
+      "sha256": "0d5bceea6db54e4d"
     },
     {
       "path": "src/studio/playground.js",
@@ -421,8 +427,8 @@
     {
       "path": "src/studio/toolbar.js",
       "kind": "module",
-      "bytes": 8258,
-      "sha256": "d1367c9663eadf88"
+      "bytes": 9029,
+      "sha256": "33dcefa33fef05e2"
     },
     {
       "path": "src/studio/tree.js",
@@ -433,8 +439,8 @@
     {
       "path": "src/studio/ui.js",
       "kind": "module",
-      "bytes": 15382,
-      "sha256": "ce6e824fc7083d18"
+      "bytes": 15255,
+      "sha256": "c4f929f49330b7ad"
     },
     {
       "path": "src/ui/brand.js",
@@ -469,8 +475,8 @@
     {
       "path": "src/ui/gallery.js",
       "kind": "module",
-      "bytes": 12103,
-      "sha256": "bce347458219f423"
+      "bytes": 12794,
+      "sha256": "873d080dd239e091"
     },
     {
       "path": "src/ui/inspector.js",
@@ -535,8 +541,8 @@
     {
       "path": "styles/studio.css",
       "kind": "html-link",
-      "bytes": 45968,
-      "sha256": "f3ce12d7a1a598dc"
+      "bytes": 47804,
+      "sha256": "a71c8f1e4f1ed6e7"
     },
     {
       "path": "styles/tokens.css",
