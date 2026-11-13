@@ -4,7 +4,7 @@
   "edition": "showcase",
   "totals": {
     "files": 118,
-    "bytes": 32966447,
+    "bytes": 33067427,
     "byKind": {
       "html-link": 7,
       "runtime-asset": 25,
@@ -301,8 +301,8 @@
     {
       "path": "src/models/curation.js",
       "kind": "module",
-      "bytes": 998,
-      "sha256": "51c77e95049f48ad"
+      "bytes": 1006,
+      "sha256": "4b884acbc3c43419"
     },
     {
       "path": "src/models/library.js",
@@ -517,8 +517,8 @@
     {
       "path": "src/utils/framePacer.js",
       "kind": "module",
-      "bytes": 380,
-      "sha256": "d9ee6c31f0757e60"
+      "bytes": 393,
+      "sha256": "4773afa457577579"
     },
     {
       "path": "src/utils/storage.js",
@@ -577,26 +577,26 @@
     {
       "path": "vendor/three/addons/controls/OrbitControls.js",
       "kind": "module",
-      "bytes": 40755,
-      "sha256": "3d79d07ecb686b4e"
+      "bytes": 42727,
+      "sha256": "97c6ad5c5b19d958"
     },
     {
       "path": "vendor/three/addons/curves/NURBSCurve.js",
       "kind": "module",
-      "bytes": 3888,
-      "sha256": "bef2607618a77784"
+      "bytes": 4043,
+      "sha256": "941de19fbb3c7683"
     },
     {
       "path": "vendor/three/addons/curves/NURBSUtils.js",
       "kind": "module",
-      "bytes": 10802,
-      "sha256": "c6bd7c4137d58509"
+      "bytes": 11334,
+      "sha256": "1718436478a6c32b"
     },
     {
       "path": "vendor/three/addons/environments/RoomEnvironment.js",
       "kind": "module",
-      "bytes": 4960,
-      "sha256": "55f466192cc84298"
+      "bytes": 5145,
+      "sha256": "b8c67d63c0d2bdfb"
     },
     {
       "path": "vendor/three/addons/exporters/GLTFExporter.js",
@@ -607,122 +607,122 @@
     {
       "path": "vendor/three/addons/libs/fflate.module.js",
       "kind": "module",
-      "bytes": 89384,
-      "sha256": "209a4412eb48ce60"
+      "bytes": 92056,
+      "sha256": "4bea07664a7dbdd4"
     },
     {
       "path": "vendor/three/addons/loaders/FBXLoader.js",
       "kind": "module",
-      "bytes": 113372,
-      "sha256": "7fb8586158a2cf98"
+      "bytes": 118028,
+      "sha256": "2a76987901dc6376"
     },
     {
       "path": "vendor/three/addons/loaders/GLTFLoader.js",
       "kind": "module",
-      "bytes": 117570,
-      "sha256": "131c0f78c01d1936"
+      "bytes": 122495,
+      "sha256": "7d9de268c73bad31"
     },
     {
       "path": "vendor/three/addons/loaders/MTLLoader.js",
       "kind": "module",
-      "bytes": 11356,
-      "sha256": "f1f8f0c6fcfa0967"
+      "bytes": 11949,
+      "sha256": "b35486e947a23f08"
     },
     {
       "path": "vendor/three/addons/loaders/OBJLoader.js",
       "kind": "module",
-      "bytes": 22916,
-      "sha256": "86c8384e269b75a2"
+      "bytes": 23871,
+      "sha256": "64cc5f04003ebe88"
     },
     {
       "path": "vendor/three/addons/postprocessing/EffectComposer.js",
       "kind": "module",
-      "bytes": 8501,
-      "sha256": "4e079a5886152d7e"
+      "bytes": 8866,
+      "sha256": "c864aa90391b905e"
     },
     {
       "path": "vendor/three/addons/postprocessing/MaskPass.js",
       "kind": "module",
-      "bytes": 4694,
-      "sha256": "7cd08eee9d5d6f55"
+      "bytes": 4889,
+      "sha256": "69320db4496d38bf"
     },
     {
       "path": "vendor/three/addons/postprocessing/OutputPass.js",
       "kind": "module",
-      "bytes": 4184,
-      "sha256": "02e4a261af34de71"
+      "bytes": 4332,
+      "sha256": "400eeb5dbc0afb2b"
     },
     {
       "path": "vendor/three/addons/postprocessing/Pass.js",
       "kind": "module",
-      "bytes": 4218,
-      "sha256": "444b409c235ead98"
+      "bytes": 4409,
+      "sha256": "eff21980a8172607"
     },
     {
       "path": "vendor/three/addons/postprocessing/RenderPass.js",
       "kind": "module",
-      "bytes": 4280,
-      "sha256": "817f6c3cdcd0fd41"
+      "bytes": 4473,
+      "sha256": "45498dbe5b68153c"
     },
     {
       "path": "vendor/three/addons/postprocessing/ShaderPass.js",
       "kind": "module",
-      "bytes": 3228,
-      "sha256": "e2500a5913b26bbf"
+      "bytes": 3363,
+      "sha256": "f20b9c20d93fdd4b"
     },
     {
       "path": "vendor/three/addons/postprocessing/UnrealBloomPass.js",
       "kind": "module",
-      "bytes": 15397,
-      "sha256": "ba8f2fcadfa65883"
+      "bytes": 15938,
+      "sha256": "8d969b2a679c3a07"
     },
     {
       "path": "vendor/three/addons/shaders/CopyShader.js",
       "kind": "module",
-      "bytes": 729,
-      "sha256": "a33057d5ac91c433"
+      "bytes": 781,
+      "sha256": "4f5f4144609b0e4f"
     },
     {
       "path": "vendor/three/addons/shaders/LuminosityHighPassShader.js",
       "kind": "module",
-      "bytes": 1291,
-      "sha256": "5044f780b6e6cf86"
+      "bytes": 1359,
+      "sha256": "defd5558ebf217de"
     },
     {
       "path": "vendor/three/addons/shaders/OutputShader.js",
       "kind": "module",
-      "bytes": 1876,
-      "sha256": "353479f77a8d7e26"
+      "bytes": 1979,
+      "sha256": "7dca689f87a98cfa"
     },
     {
       "path": "vendor/three/addons/utils/BufferGeometryUtils.js",
       "kind": "module",
-      "bytes": 37712,
-      "sha256": "9fb63427ce6641fa"
+      "bytes": 39213,
+      "sha256": "82845fdda0d757cb"
     },
     {
       "path": "vendor/three/addons/utils/SkeletonUtils.js",
       "kind": "module",
-      "bytes": 11535,
-      "sha256": "b1632a703206c3d8"
+      "bytes": 12031,
+      "sha256": "219f89d236e63a7d"
     },
     {
       "path": "vendor/three/build/three.core.js",
       "kind": "module",
-      "bytes": 1458113,
-      "sha256": "9edde002b066a9a0"
+      "bytes": 1518699,
+      "sha256": "8bf68efebbef2b6f"
     },
     {
       "path": "vendor/three/build/three.module.js",
       "kind": "module",
-      "bytes": 662772,
-      "sha256": "9052042d676cb0fd"
+      "bytes": 682491,
+      "sha256": "211760950dc7bdde"
     },
     {
       "path": "vendor/three/LICENSE",
       "kind": "license",
-      "bytes": 1081,
-      "sha256": "8b378ebe60e2fe50"
+      "bytes": 1102,
+      "sha256": "5d5dad8147523d59"
     }
   ]
 }

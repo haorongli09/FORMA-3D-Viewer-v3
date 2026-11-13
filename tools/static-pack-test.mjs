@@ -202,6 +202,9 @@ try {
   await fallback.waitForFunction(()=>document.querySelector('.v5-brand-motion-status')?.textContent.includes('已保留静态标识'));
   ok('动效缺失时正式静态标识仍可见',await fallback.$eval('.v5-brand-motion-host img',e=>e.complete&&e.naturalWidth>0));
   await fallback.keyboard.press('Escape');
+  // Collection navigation is intentionally hidden after scrolling down to the footer.
+  await fallback.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await fallback.waitForFunction(()=>document.querySelector('.v5-nav').getBoundingClientRect().top>=0);
   await fallback.click('.v5-nav a[href="#/gallery"]');
   await fallback.waitForFunction(()=>window.__FORMA.current?.id==='sheng'&&window.__FORMA.info.modelTris===47512);
   ok('动效缺失不阻塞正常观展',await fallback.evaluate(()=>window.__FORMA.viewer.modelRoot.visible));
