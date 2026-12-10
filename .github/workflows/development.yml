@@ -23,4 +23,5 @@ jobs:
       - name: Exercise the packed gallery in Chrome
         env:
           FORMA_BROWSER: /usr/bin/google-chrome
+          FORMA_TEST_SOFTWARE_GL: "1"
         run: npm run test:release
