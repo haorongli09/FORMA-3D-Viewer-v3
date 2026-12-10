@@ -20,4 +20,7 @@ jobs:
           node-version: "24"
       - run: npm ci
       - run: npm run vendor:check
-      - run: npm run test:release
+      - name: Exercise the packed gallery in Chrome
+        env:
+          FORMA_BROWSER: /usr/bin/google-chrome
+        run: npm run test:release
