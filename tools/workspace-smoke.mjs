@@ -56,6 +56,13 @@ try {
   ok('生产工具条不可见', gallery.hiddenToolBar && gallery.hiddenTree && gallery.hiddenRail && gallery.hiddenDock);
   ok('旧 AI 管线面板已下线', gallery.hiddenPipeline);
 
+  await page.focus('#glRailToggle');
+  await page.keyboard.press('Enter');
+  const closedFocus = await page.evaluate(() => document.activeElement.id);
+  await page.keyboard.press('Enter');
+  const openFocus = await page.evaluate(() => document.activeElement.id);
+  ok('信息栏收起与展开后，键盘焦点跟随可见按钮', closedFocus === 'glRailRestore' && openFocus === 'glRailToggle');
+
   await page.screenshot({ path: path.join(OUT, 'gallery-1600.png') });
 
   // 高级控制台抽屉开了要真的有内容
@@ -98,6 +105,17 @@ try {
     }));
     ok('资源树真实列出后端资产', tree.rows > 0, JSON.stringify(tree));
     ok('算子列表来自后端注册表', tree.ops > 0, JSON.stringify(tree));
+    const assetState = () => page.evaluate(() => ({
+      selection: window.__FORMA.studio.state.selectedAsset,
+      checked: document.querySelector('#studioTree .st-row-check')?.checked,
+      button: !!document.querySelector('#studioTree [role="listitem"] button[data-asset][aria-pressed]'),
+    }));
+    const initial = await assetState();
+    await page.focus('#studioTree .st-row-check');
+    await page.keyboard.press('Space');
+    const marked = await assetState();
+    ok('批处理空格只勾选复选框，资产保留具名切换按钮', marked.button && initial.checked !== marked.checked && initial.selection === marked.selection);
+    await page.keyboard.press('Space');
   }
   await page.screenshot({ path: path.join(OUT, 'studio-1600.png') });
 
@@ -134,8 +152,13 @@ try {
   console.log('[5] 首页 → Gallery → Studio');
   await page.evaluate(() => { location.hash = '#/'; });
   await sleep(900);
-  const home = await page.evaluate(() => ({ layer: !!document.querySelector('.v5-home'), cards: document.querySelectorAll('.v5-series-card[href^="#/work/"]').length }));
-  ok('首页五件作品索引正常', home.layer && home.cards === 5, JSON.stringify(home));
+  const home = await page.evaluate(() => {
+    const index = document.querySelector('.v5-home:not([hidden]) [aria-label="五相导览"]');
+    const links = [...(index?.querySelectorAll('a[href^="#/gallery?work="]') || [])].map(a => a.hash);
+    const expected = window.__FORMA.catalog.filter(e => e.group === 'figurines').map(e => '#/gallery?work=' + e.id);
+    return { links, complete: !!index?.querySelector('a[href="#/works"]') && links.length === 5 && expected.every(h => links.includes(h)) };
+  });
+  ok('首页五件作品索引正常', home.complete, JSON.stringify(home));
   await page.evaluate(() => { location.hash = '#/gallery'; });
   await sleep(900);
   const back = await page.evaluate(() => ({ app: document.querySelector('#app')?.hidden, tris: window.__FORMA.info.modelTris }));

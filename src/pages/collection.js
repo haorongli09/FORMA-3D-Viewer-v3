@@ -26,14 +26,11 @@ export function createCollectionPage({ catalog = [] } = {}) {
   });
   const heading = el('header', { class: 'cat-heading' },
     el('div', {},
-      el('p', { class: 'cat-eyebrow' }, 'FORMA / COLLECTION 001'),
+      el('p', { class: 'cat-eyebrow', lang: 'en' }, 'FORMA / COLLECTION'),
       el('h1', {}, '五相图录'),
       el('p', { class: 'cat-subtitle' }, 'QIONG OPERA · DIGITAL COLLECTION')),
-    el('div', { class: 'cat-intro' },
-      el('p', {}, '以五件琼剧角色手办为线索，', el('br'), '呈现戏曲人物的冠饰、脸谱与服饰之美。'),
-      el('p', { class: 'cat-count' }, el('strong', {}, '05'), ' WORKS / 五件作品')));
+    el('p', { class: 'cat-intro' }, '以五件琼剧角色手办为线索，', el('br'), '呈现戏曲人物的冠饰、脸谱与服饰之美。'));
   const studio = el('section', { class: 'cat-studio', 'aria-labelledby': 'catStudioTitle' },
-    el('p', { class: 'cat-eyebrow' }, 'BEYOND THE COLLECTION / 02'),
     el('div', { class: 'cat-studio-copy' },
       el('h2', { id: 'catStudioTitle' }, '从数字展陈，到三维创作'),
       el('p', {}, '在 AI Studio 中探索资产分析、材质编辑、版本比较与导出。')),

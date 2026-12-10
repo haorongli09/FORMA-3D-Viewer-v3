@@ -30,7 +30,7 @@ export function createStudioShowcase() {
       el('p',{},'准备 Node.js 22.12 或更高版本，在完整源码目录执行：'),
       el('pre',{},el('code',{},'npm ci\nnpm start')),
       el('p',{},'按终端地址打开页面后进入 AI Studio。静态展示 ZIP 不包含资产处理后端，也不会读取你的私人工作区。'),
-      el('a',{class:'v5-btn v5-btn-ghost',href:'https://github.com/a15876577124-alt/FORMA-3D-Viewer-v3/tree/feature/codex-v5-release-closeout',target:'_blank',rel:'noopener'},'查看本版本源码 ↗')));
+      el('a',{class:'v5-btn v5-btn-ghost',href:'https://github.com/a15876577124-alt/FORMA-3D-Viewer-v3',target:'_blank',rel:'noopener'},'查看 FORMA 源码仓库 ↗')));
   // Keep an in-page action within hash routing rather than interpreting it as a new route.
   node.querySelector('#studioLocalAction').addEventListener('click',e=>{
     e.preventDefault();const target=node.querySelector('#studio-local');target.scrollIntoView({block:'start'});target.focus({preventScroll:true});

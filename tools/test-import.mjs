@@ -113,6 +113,30 @@ t('导入: GLB 走 File 分支（本项目的 sheng.glb）', async (ctx) => {
   if (s.drawn < 10000) throw new Error('未实际绘制: ' + s.drawn);
 });
 
+t('同名导入更新作品卡，离开缓存后重新打开最新文件', async ({page}) => {
+  const name = 'revision.glb', id = 'imported:revision';
+  for (const [model, tris] of [['sheng', 47512], ['dan', 46828]]) {
+    const source = path.join(ROOT, 'assets', 'portfolio-v1', model + '.glb');
+    await upload(page, [stage(name, source)]);
+    await page.waitForFunction((id, tris) => window.__FORMA.current?.id === id &&
+      window.__FORMA.info.modelTris === tris, {}, id, tris);
+  }
+  const result = await page.evaluate(async id => {
+    const app = window.__FORMA, buttons = [...document.querySelectorAll('#groupImported button')].filter(b => b.dataset.id === id);
+    const card = buttons[0]?.textContent, count = buttons.length;
+    const notices = [...document.querySelectorAll('#toastWrap .ok')].filter(t => t.textContent.includes('revision.glb')).length;
+    for (let round = 0; round < 2; round++) {
+      for (const exhibit of app.catalog.filter(e => e.group === 'figurines')) await app.select(exhibit.id);
+    }
+    const evicted = !app.viewer.cache.has(id);
+    await app.select(id);
+    return {count,card,notices,evicted,id:app.current?.id,tris:app.info.modelTris,sourceTris:app.current?.tris};
+  }, id);
+  if (result.count !== 1 || !result.card.includes('46,828') || result.notices > 1 ||
+      !result.evicted || result.id !== id || result.tris !== 46828 || result.sourceTris !== 46828)
+    throw new Error(JSON.stringify(result));
+});
+
 t('导入: 损坏的 GLB 报错且当前展品不受影响', async (ctx) => {
   const before = await ctx.page.evaluate(() => window.__FORMA.current.id);
   const bad = stage('corrupt.glb', Buffer.from('this is not a glb file at all, just noise 0123456789'));

@@ -2,7 +2,7 @@
 //
 // A failed import must never leave the stage empty or half-swapped: the model is
 // only handed to the viewer after it has loaded and parsed successfully.
-import { loadGLTF, loadOBJ, loadFBX, MAX_FILE_BYTES } from './importers.js';
+import { loadLocalModel, MAX_FILE_BYTES } from './importers.js';
 import { describeError, MESSAGES } from './errors.js';
 import { toast, setProgress, formatBytes } from '../utils/dom.js';
 
@@ -18,6 +18,10 @@ const FORMAT_LABEL = {
 function extOf(name) {
   const m = /\.([a-z0-9]+)$/i.exec(name || '');
   return m ? m[1].toLowerCase() : '';
+}
+
+function clearLoadedNotice() {
+  document.querySelector('#toastWrap .import-loaded')?.remove();
 }
 
 function entryFor(res, file) {
@@ -52,6 +56,7 @@ function entryFor(res, file) {
 export async function importFiles(rawFiles, viewer, hooks = {}) {
   const files = [...(rawFiles || [])];
   if (!files.length) return null;
+  clearLoadedNotice();
 
   const rejected = new Set();
   const usable = files.filter((f) => {
@@ -79,11 +84,7 @@ export async function importFiles(rawFiles, viewer, hooks = {}) {
 
   setProgress(2, `正在解析 ${main.name}（${formatBytes(main.size)}）…`);
   try {
-    let res;
-    if (ext === 'glb' || ext === 'gltf') res = await loadGLTF(main, { files: assets });
-    else if (ext === 'obj') res = await loadOBJ(main, [main, ...assets]);
-    else if (ext === 'fbx') res = await loadFBX(main, [main, ...assets]);
-    else { toast(MESSAGES.unsupportedExt('.' + ext), 'err'); return null; }
+    const res = await loadLocalModel(main, assets);
 
     const entry = entryFor(res, main);
     entry.sourceFiles = [main,...assets];
@@ -103,7 +104,8 @@ export async function importFiles(rawFiles, viewer, hooks = {}) {
         res.animations?.length ? 'ok' : '', 5000);
     }
 
-    toast(MESSAGES.loaded(main.name), 'ok');
+    clearLoadedNotice();
+    toast(MESSAGES.loaded(main.name), 'ok import-loaded');
     hooks.onMounted?.(entry, res);
     return entry;
   } catch (err) {

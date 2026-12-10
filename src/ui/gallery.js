@@ -190,9 +190,10 @@ export function buildGalleryMode({ viewer, capture, resetView, onToggleRail }) {
     info.querySelector('#glTris').textContent = (st.tris ?? entry.tris ?? '—').toLocaleString('en-US');
     info.querySelector('#glVerts').textContent = (st.verts ?? entry.verts ?? '—').toLocaleString('en-US');
     info.querySelector('#glMeshes').textContent = String(st.meshes ?? '—');
-    info.querySelector('#glFormat').textContent = String(st.format || 'glb').toUpperCase();
+    info.querySelector('#glFormat').textContent = entry.id ? String(st.format || 'glb').toUpperCase() : '—';
     info.querySelector('#glRole').textContent = entry.group === 'demos' ? '技术实验' : '作品信息';
-    info.querySelector('#glIndex').textContent = entry.group === 'demos' ? 'DEMO' : ($('objNum')?.textContent || '');
+    const ordinal = entry.id && $('objNum')?.textContent;
+    info.querySelector('#glIndex').textContent = entry.group === 'demos' ? 'DEMO' : (ordinal || '—');
     const culture=CULTURE[entry.id];
     info.querySelector('#glReading').hidden=!culture;
     if(culture){

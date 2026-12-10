@@ -175,10 +175,12 @@ for (const abs of [...seen]) {
 
 let tracked = null;
 try {
-  const out = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  tracked = new Set(out.split('\0').filter(Boolean));
+  const manifest = path.join(ROOT, 'SOURCE-FILES.json');
+  const files = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8'))
+    : execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+  tracked = new Set(files);
 } catch {
-  problems.push('无法执行 git ls-files —— 无法确认文件是否已进入版本控制（请在仓库根目录运行）');
+  problems.push('无法读取源码文件清单。请从完整源码包或 Git 工作区根目录运行。');
 }
 
 const rows = [];

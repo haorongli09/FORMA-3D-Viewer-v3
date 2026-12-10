@@ -17,18 +17,25 @@ fs.mkdirSync(out, { recursive: true });
 if (process.env.FORMA_TEST_ISOLATED_ROOT !== ROOT) {
   const snapshot = path.join(out, 'project');
   fs.mkdirSync(snapshot);
-  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
+  const manifest = path.join(ROOT, 'SOURCE-FILES.json');
+  const packaged = fs.existsSync(manifest);
+  const tracked = packaged ? JSON.parse(fs.readFileSync(manifest, 'utf8'))
+    : execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
   for (const file of tracked) {
+    if (packaged && (path.isAbsolute(file) || file.split(/[\\/]/).includes('..'))) throw new Error('源码包文件路径无效');
     const target = path.join(snapshot, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(path.join(ROOT, file), target);
   }
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(snapshot, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
-  const gitDir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const gitEnv = packaged ? {} : {
+    GIT_DIR: execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT, encoding: 'utf8' }).trim(),
+    GIT_WORK_TREE: snapshot,
+  };
   console.log('隔离测试工程：' + snapshot);
   const child = spawn(process.execPath, ['tests/run.mjs', ...args], {
     cwd: snapshot, stdio: 'inherit',
-    env: { ...process.env, FORMA_TEST_ISOLATED_ROOT: snapshot, FORMA_TEST_OUTPUT_DIR: out, GIT_DIR: gitDir, GIT_WORK_TREE: snapshot },
+    env: { ...process.env, ...gitEnv, FORMA_TEST_ISOLATED_ROOT: snapshot, FORMA_TEST_OUTPUT_DIR: out },
   });
   const code = await new Promise((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); });
   process.exit(code ?? 1);

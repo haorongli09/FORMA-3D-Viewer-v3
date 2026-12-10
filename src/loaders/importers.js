@@ -11,6 +11,13 @@ import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { computeWeldedNormals, clearFlatShading } from './normals.js';
 
+// The picker and an evicted Gallery entry reopen the same local file bundle.
+export function loadLocalModel(file, resources) {
+  if (/\.obj$/i.test(file.name)) return loadOBJ(file, [file, ...resources]);
+  if (/\.fbx$/i.test(file.name)) return loadFBX(file, [file, ...resources]);
+  return loadGLTF(file, { files: resources });
+}
+
 export const MAX_FILE_BYTES = 80 * 1024 * 1024;
 export const MAX_VERTICES = 500000;
 
@@ -284,7 +291,13 @@ export async function loadFBX(file, files, { onProgress } = {}) {
   });
 
   try {
-    const buffer = await file.arrayBuffer();
+    let buffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    // FBXLoader's ASCII header probe depends on byte offsets. Normalize Windows
+    // line endings for text FBX while retaining the original File for reopening.
+    if (!bytes.subarray(0, 256).includes(0) && bytes.includes(13)) {
+      buffer = new TextEncoder().encode(new TextDecoder().decode(bytes).replace(/\r\n/g, '\n')).buffer;
+    }
     const loader = new FBXLoader(manager);
     const obj = loader.parse(buffer, '');
     const textureFailures = await waitTextures();

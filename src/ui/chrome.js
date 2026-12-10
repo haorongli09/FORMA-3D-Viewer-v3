@@ -27,8 +27,14 @@ export function setupChrome(actions) {
   function setInspector(open) {
     const narrow = window.matchMedia('(max-width: 980px)').matches;
     if (!narrow) return;
+    const wasOpen = inspectorEl.classList.contains('open');
     inspectorEl.classList.toggle('open', open);
     shade.hidden = !open;
+    if (document.body.classList.contains('mode-studio')) {
+      const trigger = $('stToolsToggle');
+      trigger?.setAttribute('aria-expanded', String(open));
+      if (wasOpen && !open) trigger?.focus({ preventScroll: true });
+    }
   }
 
   on('openInspector', () => setInspector(!inspectorEl.classList.contains('open')));
@@ -102,21 +108,34 @@ export function setupChrome(actions) {
   // ------------------------------------------------------------- feedback ----
   function syncView(state) {
     const v = state.view;
-    $('wireframeQuick')?.classList.toggle('active', !!v.wireframe);
-    $('gridQuick')?.classList.toggle('active', !!v.grid);
-    $('plinthQuick')?.classList.toggle('active', !!v.plinth);
-    $('autoRotateBtn')?.classList.toggle('active', !!v.autoRotate);
-    $('immRotate')?.classList.toggle('on', !!v.autoRotate);
+    for (const [id, pressed] of [
+      ['wireframeQuick', v.wireframe], ['gridQuick', v.grid], ['plinthQuick', v.plinth],
+      ['autoRotateBtn', v.autoRotate], ['immRotate', v.autoRotate],
+    ]) {
+      const button = $(id);
+      button?.classList.toggle(id === 'immRotate' ? 'on' : 'active', !!pressed);
+      button?.setAttribute('aria-pressed', String(!!pressed));
+    }
   }
 
   function setImmersiveUI(isOn) {
-    if (isOn) { setInspector(false); wake(); }
+    const tools = [$('immDock'), $('immStrip')];
+    const focusInTools = tools.some(node => node.contains(document.activeElement));
+    if (!isOn && focusInTools) $('modeBtn').focus();
+    for (const node of tools) {
+      node.inert = !isOn;
+      node.setAttribute('aria-hidden', String(!isOn));
+    }
+    if (isOn) { setInspector(false); wake(); $('immExit').focus({ preventScroll: true }); }
     else {
       clearTimeout(idleTimer);
       document.body.classList.remove('interacting', 'idle-chrome');
     }
     $('modeBtn')?.classList.toggle('active', isOn);
+    $('modeBtn')?.setAttribute('aria-pressed', String(isOn));
   }
+
+  setImmersiveUI(document.body.classList.contains('mode-immersive'));
 
   document.addEventListener('fullscreenchange', () => {
     const active = !!document.fullscreenElement;

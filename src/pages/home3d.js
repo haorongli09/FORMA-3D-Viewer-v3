@@ -40,12 +40,12 @@ export function createHero3D({ container, onMotion } = {}) {
     try{
       renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
       renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NeutralToneMapping;
-      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
       own={renderer,controller:new AbortController(),scene:null};session=own;
       renderer.domElement.className='cur-live';renderer.domElement.setAttribute('aria-hidden','true');
       renderer.domElement.addEventListener('webglcontextlost',()=>{if(session===own){release();onMotion?.('still');}});
       container.append(renderer.domElement);container.dataset.modelState='loading';
-      own.scene=await createExhibitionScene(renderer,{signal:own.controller.signal});
+      own.scene=await createExhibitionScene(renderer,{signal:own.controller.signal,previewFile:'./assets/curatorial-home/ensemble.glb.gz'});
       if(session!==own){own.scene.dispose();return;}
       resize();renderer.shadowMap.autoUpdate=false;
       container.dataset.modelState='ready';container.dataset.figures=String(own.scene.figures.size);
