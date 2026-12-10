@@ -47,9 +47,16 @@ export function setProgress(pct, text) {
 export function bindRange(id, valueId, onChange, fmt = (v) => v.toFixed(2)) {
   const input = $(id), out = $(valueId);
   if (!input) return null;
+  if (out) out.setAttribute('aria-hidden', 'true');
+  const display = (v) => {
+    const text = fmt(v);
+    if (out) out.textContent = text;
+    input.setAttribute('aria-valuetext', text);
+  };
+  display(parseFloat(input.value));
   const handler = () => {
     const v = parseFloat(input.value);
-    if (out) out.textContent = fmt(v);
+    display(v);
     onChange(v);
   };
   input.addEventListener('input', handler);
@@ -57,7 +64,7 @@ export function bindRange(id, valueId, onChange, fmt = (v) => v.toFixed(2)) {
     input,
     set(v, silent = true) {
       input.value = String(v);
-      if (out) out.textContent = fmt(v);
+      display(parseFloat(input.value));
       if (!silent) onChange(parseFloat(input.value));
     },
     get() { return parseFloat(input.value); },
@@ -78,7 +85,11 @@ export function bindCheck(id, onChange) {
 
 export function setSegActive(container, value) {
   if (!container) return;
-  $$('button', container).forEach(b => b.classList.toggle('active', b.dataset.mode === value || b.dataset.mode === String(value)));
+  $$('button', container).forEach(b => {
+    const selected = b.dataset.mode === String(value);
+    b.classList.toggle('active', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  });
 }
 
 export function onSeg(container, handler) {
@@ -93,6 +104,7 @@ export function onSeg(container, handler) {
 export function fatal(title, message) {
   const box = $('fatal');
   if (!box) { console.error(title, message); return; }
+  $('bootStatus').hidden = true;
   $('fatalTitle').textContent = title;
   $('fatalMsg').textContent = message;
   box.hidden = false;

@@ -1,12 +1,13 @@
 // One coherent exhibition scene, also used to render the responsive stills.
-// Catalog geometry and textures are loaded unchanged; only placement/light/camera vary.
+// Stills use the catalog masters. The homepage uses the same geometry with smaller color maps.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { FIGURINES } from '../models/catalog.js';
 import { disposeObject } from '../utils/dispose.js';
 
-export async function createExhibitionScene(renderer, { signal } = {}) {
+export async function createExhibitionScene(renderer, { signal, previewFile } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#090c0e');
   scene.fog = new THREE.Fog('#090c0e', 12, 26);
@@ -49,21 +50,40 @@ export async function createExhibitionScene(renderer, { signal } = {}) {
   ];
   const figures = new Map();
   const loader = new GLTFLoader();
-  // allSettled ensures a failed sibling cannot leave late-loaded GPU resources behind.
-  const results = await Promise.allSettled(layout.map(async p => {
+  function place(p, root) {
     const entry = FIGURINES.find(f=>f.id===p.id);
-    const gltf = await loader.loadAsync(entry.file);
-    if (signal?.aborted) { disposeObject(gltf.scene); return; }
-    const box = new THREE.Box3().setFromObject(gltf.scene),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    const box = new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
     const scale=p.height/size.y;
-    gltf.scene.scale.setScalar(scale);
-    gltf.scene.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
-    gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-    const group=new THREE.Group();group.add(gltf.scene);group.position.set(p.x,p.y,p.z);group.rotation.y=-entry.best.yaw+p.angle;
+    root.scale.setScalar(scale);
+    root.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+    root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const group=new THREE.Group();group.add(root);group.position.set(p.x,p.y,p.z);group.rotation.y=-entry.best.yaw+p.angle;
     group.userData.height=p.height;group.userData.id=p.id;figures.set(p.id,group);scene.add(group);
-  }));
+  }
   function dispose(){disposeObject(scene);env.dispose();key.shadow.map?.dispose();}
-  if (signal?.aborted || results.some(r=>r.status==='rejected')) {dispose();throw new Error('Exhibition model load cancelled or failed');}
+  try {
+    if (previewFile) {
+      const response = await fetch(previewFile, {signal});
+      if (!response.ok) throw new Error('Exhibition preview HTTP ' + response.status);
+      let bytes = new Uint8Array(await response.arrayBuffer());
+      // Some static hosts already decode gzip on the wire.
+      if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = gunzipSync(bytes);
+      signal?.throwIfAborted();
+      const gltf = await loader.parseAsync(bytes.buffer, '');
+      const roots = new Map(gltf.scene.children.map(node => [node.userData.figurineId, node]));
+      if (signal?.aborted || layout.some(p => !roots.has(p.id))) {
+        disposeObject(gltf.scene);
+        throw new Error('Exhibition preview cancelled or incomplete');
+      }
+      for (const p of layout) place(p, roots.get(p.id));
+    } else {
+      const results = await Promise.allSettled(layout.map(async p => {
+        const gltf = await loader.loadAsync(FIGURINES.find(f=>f.id===p.id).file);
+        if (signal?.aborted) disposeObject(gltf.scene); else place(p, gltf.scene);
+      }));
+      if (signal?.aborted || results.some(r=>r.status==='rejected')) throw new Error('Exhibition model load cancelled or failed');
+    }
+  } catch (error) { dispose(); throw error; }
   function frame(aspect, detail=null) {
     camera.aspect=aspect;
     if(detail){

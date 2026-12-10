@@ -52,14 +52,13 @@ export function createAssetTree({ core, onPreview, toast }) {
   function rowForAsset(a) {
     const cb = el('input', { type: 'checkbox', class: 'st-row-check', 'data-id': a.id, 'aria-label': `选择 ${a.name} 参与批处理` });
     cb.checked = batch.has(a.id);
-    cb.addEventListener('click', (e) => e.stopPropagation());
     cb.addEventListener('change', () => {
       if (cb.checked) batch.add(a.id); else batch.delete(a.id);
       updateBatchBar();
     });
     const active = core.state.selectedAsset === a.id;
-    const row = el('div', { class: 'st-row' + (active ? ' is-active' : ''), role: 'listitem', 'data-asset': a.id, tabindex: '0', title: a.name },
-      cb,
+    const row = el('button', { class: 'st-row' + (active ? ' is-active' : ''), type: 'button', 'data-asset': a.id,
+      'aria-label': a.name, 'aria-pressed': String(active), title: a.name },
       el('span', { class: 'st-row-main' },
         el('span', { class: 'st-row-name' }, a.name),
         el('span', { class: 'st-row-meta' }, `${String(a.format || '-').toUpperCase()}${a.bytes ? ` · ${fmtBytes(a.bytes)}` : ''}`),
@@ -67,19 +66,19 @@ export function createAssetTree({ core, onPreview, toast }) {
       el('span', { class: 'st-row-badge' }, String(a.format || '?').slice(0, 4)),
     );
     row.addEventListener('click', () => core.selectAsset(a.id));
-    row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); core.selectAsset(a.id); } });
-    return row;
+    return el('div', { class: 'st-asset-item', role: 'listitem' },
+      el('label', { class: 'st-batch-choice' }, cb), row);
   }
 
-  function updateBatchBar() {
+  function updateBatchBar(items = filtered()) {
     const count = batch.size;
     const c = node.querySelector('#stBatchCount');
     if (c) c.textContent = `已选 ${count}`;
     const all = node.querySelector('#stBatchAll');
     if (all) {
-      const ids = (core.state.assets || []).map((a) => a.id);
-      all.checked = ids.length > 0 && ids.every((i) => batch.has(i));
-      all.indeterminate = !all.checked && count > 0;
+      all.disabled = items.length === 0;
+      all.checked = items.length > 0 && items.every(a => batch.has(a.id));
+      all.indeterminate = !all.checked && items.some(a => batch.has(a.id));
     }
     node.dispatchEvent(new CustomEvent('forma:batch', { detail: { ids: [...batch] }, bubbles: true }));
   }
@@ -103,16 +102,22 @@ export function createAssetTree({ core, onPreview, toast }) {
 
   function renderAssets() {
     const list = secAssets.list;
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset.asset : null;
     list.innerHTML = '';
     const items = filtered();
+    const available = new Set((core.state.assets || []).map(a => a.id));
+    for (const id of batch) if (!available.has(id)) batch.delete(id);
+    updateBatchBar(items);
     node.querySelector('[data-count="assets"]').textContent = String(items.length);
     if (!items.length) {
-      list.append(el('p', { class: 'st-hint' }, core.state.status === 'online'
+      list.append(el('p', { class: 'st-hint' }, core.state.assets?.length
+        ? '没有匹配的资产。请修改或清除筛选。' : core.state.status === 'online'
         ? '工作区暂无资产——用顶部「导入」把模型送进来。'
         : '后端未连接，读取不到工作区资产。'));
       return;
     }
     for (const a of items) list.append(rowForAsset(a));
+    if (focused) list.querySelector('[data-asset="' + CSS.escape(focused) + '"]')?.focus({ preventScroll: true });
   }
 
   async function renderVersions(assetId) {
@@ -148,7 +153,9 @@ export function createAssetTree({ core, onPreview, toast }) {
     for (const v of versions) {
       const label = v.version ? `v${v.version}` : 'Original';
       const ops = (v.kind ? v.kind + ' · ' : '') + ((v.ops || []).join(' → ') || '（无算子记录）') + (v.version ? ' · 来源 ' + (v.baseVersion ? 'v' + v.baseVersion : 'Original') : '');
-      const row = el('div', { class: 'st-row st-row-version' + (v.version === core.state.selectedVersion ? ' is-active' : ''), role: 'listitem', tabindex:'0', 'data-version':v.version },
+      const active = v.version === core.state.selectedVersion;
+      const row = el('button', { class: 'st-row st-row-version' + (active ? ' is-active' : ''), type:'button',
+        'data-version':v.version, 'aria-pressed':String(active), 'aria-label':label, 'aria-description':ops },
         el('span', { class: 'st-ver-badge' }, label),
         el('span', { class: 'st-row-main' },
           el('span', { class: 'st-row-name' }, ops),
@@ -158,8 +165,7 @@ export function createAssetTree({ core, onPreview, toast }) {
       );
       row.setAttribute('aria-disabled',String(!!v.version&&!v.modelFile));
       row.addEventListener('click', () => {if(!v.version||v.modelFile)core.selectAsset(assetId, v.version);});
-      row.addEventListener('keydown', e => { if (e.key === 'Enter'&&(!v.version||v.modelFile)) core.selectAsset(assetId, v.version); });
-      list.append(row);
+      list.append(el('div', { role:'listitem' }, row));
     }
   }
 
@@ -172,14 +178,14 @@ export function createAssetTree({ core, onPreview, toast }) {
       return;
     }
     for (const a of localEntries) {
-      const row = el('div', { class: 'st-row', role: 'listitem', 'data-local': a.id, tabindex: '0', title: a.name },
+      const row = el('button', { class:'st-row', type:'button', 'data-local':a.id, 'aria-label':a.name, title:a.name },
         el('span', { class: 'st-row-main' },
           el('span', { class: 'st-row-name' }, a.name),
           el('span', { class: 'st-row-meta' }, `本地预览 · ${a.format}`),
         ),
       );
       row.addEventListener('click', () => onPreview?.(a.id));
-      list.append(row);
+      list.append(el('div', { role:'listitem' }, row));
     }
   }
 
@@ -190,7 +196,7 @@ export function createAssetTree({ core, onPreview, toast }) {
     renderLocal,
     setLocalEntries(list) { localEntries = list || []; renderLocal(); },
     getBatchIds: () => [...batch],
-    clearBatch() { batch.clear(); updateBatchBar(); },
+    clearBatch() { batch.clear(); renderAssets(); },
     refreshAll() { renderAssets(); renderLocal(); },
   };
 }

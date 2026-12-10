@@ -106,7 +106,12 @@ export function buildStudio({ viewer, appState, onPublish, onSyncLibrary, getLoc
     }
   }
   sidebar.insertBefore(tree.node,sidebar.querySelector('.sidebar-body'));
-  tree.node.addEventListener('click',e=>{if(e.target.closest('[data-asset], [data-version]'))sidebar.classList.remove('st-mobile-open');});
+  tree.node.addEventListener('click', e => {
+    if (sidebar.classList.contains('st-mobile-open') && e.target.closest('[data-asset], [data-version]')) {
+      toolbar.closePanels();
+      toolbar.node.querySelector('#stAssetsToggle').focus({ preventScroll: true });
+    }
+  });
   inspectorBody.prepend(labs.node);
   // Scene controls stay below every Lab; Gallery borrows and returns these same nodes.
   const sceneControls = el('section', { class: 'st-scene-controls', 'aria-label': '灯光与视图', hidden: true },

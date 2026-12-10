@@ -1,0 +1,27 @@
+name: Development checks
+on:
+  push:
+    branches: ["dev/**", "fix/**"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: development-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: Source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm run vendor:check
+      - name: Exercise the packed gallery in Chrome
+        env:
+          FORMA_BROWSER: /usr/bin/google-chrome
+          FORMA_TEST_SOFTWARE_GL: "1"
+        run: npm run test:release

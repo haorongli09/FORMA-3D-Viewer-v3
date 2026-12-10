@@ -207,7 +207,11 @@ body.mode-studio .viewport-shell { flex: 1 1 auto; min-height: 0; }
 .st-list::-webkit-scrollbar { width: 7px; }
 .st-list::-webkit-scrollbar-thumb { background: #2a2f38; border-radius: 4px; }
 
+.st-asset-item { display:flex; align-items:stretch; gap:2px; }
+.st-batch-choice { display:grid; place-items:center; min-width:24px; }
+.st-asset-item .st-row { flex:1; min-width:0; }
 .st-row {
+  width:100%; background:transparent; color:inherit; font:inherit; text-align:left;
   display: flex; align-items: center; gap: 7px; cursor: pointer;
   padding: 6px 7px; border-radius: var(--v5-r-xs); border: 1px solid transparent;
 }
@@ -697,7 +701,8 @@ body.mode-studio #studioRail {display:block !important;}
   .st-identity { flex-wrap:wrap; gap:8px; }
   .st-identity .st-crumb { flex-basis:100%; }
   .st-save-state { margin-right:auto; }
-  .st-toolbar .st-btn { min-height:44px; }
+  .st-toolbar .st-btn, .st-asset-item, .st-row { min-height:44px; }
+  .st-batch-choice { min-width:44px; }
   .st-field input,.st-select { min-height:40px; }
 
 }

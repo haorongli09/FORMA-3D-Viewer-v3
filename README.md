@@ -23,7 +23,7 @@
 
 渲染内核为 **three.js r186**，全部依赖已本地化到 `vendor/`，**完全离线可用**——不需要 CDN，不需要联网，只需要一个静态文件服务器（浏览器对 ES Module 的 `file://` 限制，这是唯一的前置条件）。
 
-**在线演示**：<https://a15876577124-alt.github.io/FORMA-3D-Viewer-v3/> —— 交接记录为从 `main` 部署；本次未修改线上部署，线上版本未做端到端验收。V5 本地验收与静态包结果见审计报告。
+**在线演示**：<https://haorongli09.github.io/FORMA-3D-Viewer-v3/> —— 交接记录为从 `main` 部署；本次未修改线上部署，线上版本未做端到端验收。V5 本地验收与静态包结果见审计报告。
 
 ---
 
@@ -187,3 +187,15 @@ vendor/            本地化的 three.js r186 + postprocessing 6.39.5（完全�
 ## 许可与署名
 
 五件琼剧手办为本项目提供的原创资产。Technical Demos 为 three.js 内置几何体拼装，仅作渲染能力演示，不应被视为建模作品。
+
+## 开发接续与版本核对
+
+本库维护展厅、Studio 与可重建的静态包。网站介绍页由主站管理。assets/library、backend/workspace 为私人运行目录；复制源码时依据静态发布清单和素材许可。
+
+npm ci → npm start；npm run vendor:check；npm run test:release；npm run release:pack。分项浏览器测试见 README。
+
+pages.yml 的 main 推送和手动 workflow_dispatch 会部署 GitHub Pages。开发分支只运行源码检查。
+
+12 月 2 日英文展签交付，122 个静态文件、589 个完整版文件。既有电脑及触屏模拟验收有记录，真机待验。
+
+本轮开发成果基点 `85601a17cfd2`。日常工作与验证原则见 [AGENTS.md](AGENTS.md)。

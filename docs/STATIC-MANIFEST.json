@@ -3,11 +3,11 @@
   "entry": "index.html",
   "edition": "showcase",
   "totals": {
-    "files": 118,
-    "bytes": 33067427,
+    "files": 119,
+    "bytes": 39848604,
     "byKind": {
       "html-link": 7,
-      "runtime-asset": 25,
+      "runtime-asset": 26,
       "module": 78,
       "provenance": 1,
       "entry": 2,
@@ -81,6 +81,12 @@
       "kind": "runtime-asset",
       "bytes": 112410,
       "sha256": "7316b9e7efefccd4"
+    },
+    {
+      "path": "assets/curatorial-home/ensemble.glb.gz",
+      "kind": "runtime-asset",
+      "bytes": 6775607,
+      "sha256": "700779e06ed37f52"
     },
     {
       "path": "assets/curatorial-home/ensemble.webp",
@@ -193,8 +199,8 @@
     {
       "path": "index.html",
       "kind": "entry",
-      "bytes": 20191,
-      "sha256": "33b51bc02f761f5b"
+      "bytes": 20360,
+      "sha256": "2963d8bacb76d388"
     },
     {
       "path": "local-http.mjs",
@@ -235,8 +241,8 @@
     {
       "path": "src/core/viewer.js",
       "kind": "module",
-      "bytes": 18374,
-      "sha256": "ca6f61f22c05931c"
+      "bytes": 18519,
+      "sha256": "8e8a089b53b9896e"
     },
     {
       "path": "src/lighting/environment.js",
@@ -265,8 +271,8 @@
     {
       "path": "src/loaders/importers.js",
       "kind": "module",
-      "bytes": 12527,
-      "sha256": "adeb352462d2d07f"
+      "bytes": 13254,
+      "sha256": "f08056078316defb"
     },
     {
       "path": "src/loaders/normals.js",
@@ -277,14 +283,14 @@
     {
       "path": "src/loaders/registry.js",
       "kind": "module",
-      "bytes": 4587,
-      "sha256": "580c66d5f6e65a8f"
+      "bytes": 4465,
+      "sha256": "4b56643f95539d05"
     },
     {
       "path": "src/main.js",
       "kind": "entry",
-      "bytes": 26704,
-      "sha256": "2333bf9c35b7fff8"
+      "bytes": 27519,
+      "sha256": "f41833baa3345197"
     },
     {
       "path": "src/materials/override.js",
@@ -331,38 +337,38 @@
     {
       "path": "src/pages/collection.js",
       "kind": "module",
-      "bytes": 3125,
-      "sha256": "a041da1a97069c48"
+      "bytes": 2952,
+      "sha256": "0c6acdbcb79c0495"
     },
     {
       "path": "src/pages/exhibitionScene.js",
       "kind": "module",
-      "bytes": 4809,
-      "sha256": "f13b8daf50437a16"
+      "bytes": 5747,
+      "sha256": "dc003ca78544d2ac"
     },
     {
       "path": "src/pages/home.js",
       "kind": "module",
-      "bytes": 6613,
-      "sha256": "6a9aec3fe523a45f"
+      "bytes": 6384,
+      "sha256": "1a79aa8d4ca0c76e"
     },
     {
       "path": "src/pages/home3d.js",
       "kind": "module",
-      "bytes": 4424,
-      "sha256": "e69266c3e45a3bfc"
+      "bytes": 4475,
+      "sha256": "b0b69b64a204b3f6"
     },
     {
       "path": "src/pages/studioShowcase.js",
       "kind": "module",
-      "bytes": 3859,
-      "sha256": "2fd5787f8e0e19da"
+      "bytes": 3819,
+      "sha256": "846f0e15705c2195"
     },
     {
       "path": "src/pages/work.js",
       "kind": "module",
-      "bytes": 7125,
-      "sha256": "ccb98a9027093acc"
+      "bytes": 7395,
+      "sha256": "0e1d095a3b1ca396"
     },
     {
       "path": "src/post/composer.js",
@@ -433,14 +439,14 @@
     {
       "path": "src/studio/tree.js",
       "kind": "module",
-      "bytes": 9944,
-      "sha256": "e2b8229aa4f0dd1d"
+      "bytes": 10430,
+      "sha256": "bdbd39950681346d"
     },
     {
       "path": "src/studio/ui.js",
       "kind": "module",
-      "bytes": 15255,
-      "sha256": "c4f929f49330b7ad"
+      "bytes": 15398,
+      "sha256": "ec682fea6f734f7a"
     },
     {
       "path": "src/ui/brand.js",
@@ -457,8 +463,8 @@
     {
       "path": "src/ui/chrome.js",
       "kind": "module",
-      "bytes": 5947,
-      "sha256": "bb10eacda7bbdb03"
+      "bytes": 6807,
+      "sha256": "300b872b5a4bc004"
     },
     {
       "path": "src/ui/contact.js",
@@ -475,8 +481,8 @@
     {
       "path": "src/ui/gallery.js",
       "kind": "module",
-      "bytes": 12794,
-      "sha256": "873d080dd239e091"
+      "bytes": 12858,
+      "sha256": "2d113d543fc291a1"
     },
     {
       "path": "src/ui/inspector.js",
@@ -493,14 +499,14 @@
     {
       "path": "src/ui/shell.js",
       "kind": "module",
-      "bytes": 5152,
-      "sha256": "aa44623888ef3a32"
+      "bytes": 5198,
+      "sha256": "ebb6fdae36969056"
     },
     {
       "path": "src/ui/sidebar.js",
       "kind": "module",
-      "bytes": 8627,
-      "sha256": "4f4e97d2812514dd"
+      "bytes": 8846,
+      "sha256": "36c5eb7e1d4de385"
     },
     {
       "path": "src/utils/dispose.js",
@@ -511,8 +517,8 @@
     {
       "path": "src/utils/dom.js",
       "kind": "module",
-      "bytes": 3914,
-      "sha256": "419ae39a9bb21ee6"
+      "bytes": 4233,
+      "sha256": "4f2076072020f62f"
     },
     {
       "path": "src/utils/framePacer.js",
@@ -529,26 +535,26 @@
     {
       "path": "styles.css",
       "kind": "html-link",
-      "bytes": 28588,
-      "sha256": "440d3e0294f84832"
+      "bytes": 29222,
+      "sha256": "88f0f1e002efb2d1"
     },
     {
       "path": "styles/collection.css",
       "kind": "html-link",
-      "bytes": 4952,
-      "sha256": "adcfc6702cb5e6fd"
+      "bytes": 4663,
+      "sha256": "8655d1f0c54c9160"
     },
     {
       "path": "styles/curatorial-home.css",
       "kind": "html-link",
-      "bytes": 10196,
-      "sha256": "2509c1894b2fb05d"
+      "bytes": 9486,
+      "sha256": "146e4edf940b6b4e"
     },
     {
       "path": "styles/studio.css",
       "kind": "html-link",
-      "bytes": 47804,
-      "sha256": "a71c8f1e4f1ed6e7"
+      "bytes": 48139,
+      "sha256": "1a6b5f42efcbaebc"
     },
     {
       "path": "styles/tokens.css",
@@ -559,8 +565,8 @@
     {
       "path": "styles/v5.css",
       "kind": "html-link",
-      "bytes": 35724,
-      "sha256": "b2190ba09ed1f221"
+      "bytes": 36636,
+      "sha256": "1cf9a045420e0857"
     },
     {
       "path": "vendor/fflate/LICENSE",

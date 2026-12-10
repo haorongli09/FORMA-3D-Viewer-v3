@@ -3,12 +3,10 @@
 .cat-container { max-width:1800px; padding:54px clamp(24px,4vw,76px) 64px; margin:auto; }
 .cat-page h1,.cat-page h2,.cat-page p { margin:0; }
 .cat-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:40px; padding-bottom:34px; border-bottom:1px solid #b5a18230; }
-.cat-eyebrow { color:#bca67f; font:11px/1.6 var(--v5-ff-mono); letter-spacing:.17em; }
-.cat-heading h1 { margin:14px 0 12px; font:400 clamp(40px,3.8vw,64px)/1.2 var(--v5-ff-display); letter-spacing:.08em; }
+.cat-heading .cat-eyebrow { margin-bottom:14px; color:#bca67f; font:11px/1.6 var(--v5-ff-mono); letter-spacing:.17em; }
+.cat-heading h1 { margin:0 0 12px; font:400 clamp(40px,3.8vw,64px)/1.2 var(--v5-ff-display); letter-spacing:.08em; }
 .cat-subtitle { font:11px/1.6 var(--v5-ff-mono); letter-spacing:.16em; color:#8c9699; }
 .cat-intro { max-width:410px; color:#a1a7a6; font-size:14px; line-height:1.9; }
-.cat-intro .cat-count { display:flex; align-items:baseline; gap:12px; margin-top:18px; font:10px/1.5 var(--v5-ff-mono); letter-spacing:.1em; color:#8e9595; }
-.cat-count strong { font:italic 26px/1 var(--v5-ff-display); color:#cdbb99; }
 .cat-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(16px,1.65vw,30px); margin-top:30px; }
 .cat-page .cat-work { display:block; min-width:0; padding:0; border:0; border-radius:0; background:none; color:inherit; text-decoration:none; box-shadow:none; transform:none; }
 .cat-image { aspect-ratio:4/5; overflow:hidden; position:relative; background:#11171c; }
@@ -26,7 +24,6 @@
 .cat-work:hover .cat-link>span,.cat-work:focus-visible .cat-link>span { transform:translate(2px,-2px); }
 .cat-page a:focus-visible { outline:2px solid #d6c19a; outline-offset:6px; }
 .cat-studio { display:grid; grid-template-columns:1fr auto; align-items:center; gap:14px 40px; padding:32px 0 0; margin-top:48px; }
-.cat-studio>.cat-eyebrow { grid-column:1/-1; }
 .cat-studio h2 { font:400 clamp(23px,2vw,30px)/1.5 var(--v5-ff-display); }
 .cat-studio-copy>p { color:#889395; font-size:13px; line-height:1.9; margin-top:8px; }
 .cat-studio-link { display:flex; align-items:center; gap:44px; padding:13px 0; border-bottom:1px solid #9d8f7055; color:#c8b28e; text-decoration:none; font-size:13px; }
@@ -46,8 +43,7 @@
   .cat-heading { display:block; padding-bottom:26px; }
   .cat-heading h1 { font-size:42px; }
   .cat-subtitle { font-size:10px; letter-spacing:.09em; }
-  .cat-intro { margin-top:24px; font-size:13px; }
-  .cat-intro .cat-count { margin-top:14px; }
+  .cat-heading .cat-intro { margin-top:24px; font-size:13px; }
   .cat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px 18px; }
   .cat-page .cat-name { font-size:19px; }
   .cat-role { font-size:10px; letter-spacing:0; }

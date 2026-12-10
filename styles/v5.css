@@ -492,6 +492,32 @@ body:not(.mode-gallery):not(.mode-studio) { height:auto; min-height:100%; overfl
   color: var(--v5-tx-lo);
 }
 
+.v5-footer-wide {
+  --v5-maxw: 1720px;
+  padding: clamp(48px, 4vw, 76px) clamp(24px, 2.5vw, 48px) clamp(32px, 3vw, 48px);
+}
+.v5-footer-wide .v5-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, .8fr) minmax(0, 1.5fr);
+  gap: 32px clamp(48px, 6vw, 112px);
+}
+.v5-footer-wide .v5-footer-brand { max-width: 52ch; }
+.v5-footer-wide .v5-footer-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr max-content;
+  gap: 24px clamp(20px, 2.5vw, 48px);
+  align-items: start;
+}
+.v5-footer-wide .v5-footer-col { min-width: 0; }
+.v5-footer-wide .v5-brand-presentation { justify-self: start; }
+@media (max-width: 1000px) {
+  .v5-footer-wide .v5-footer-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .v5-footer-wide .v5-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v5-footer-wide .v5-contact[open] { grid-column: 1 / -1; }
+}
+
 /* ---------- 首页 ---------- */
 .v5-hero {
   position: relative;

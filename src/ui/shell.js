@@ -69,7 +69,7 @@ export function buildV5Shell({ version = 'V5' } = {}) {
   const footer = el('footer', { class: 'v5-footer' },
     el('div', { class: 'v5-footer-grid' },
       el('div', { class: 'v5-footer-brand' },
-        createBrand({size:'small'}),
+        createBrand(),
         el('p', { class: 'v5-footer-tag' },
           'FORMA 是一个面向数字文化遗产的三维创作平台：以琼剧手办为对象，贯通展示、分析、修复、优化与导出的完整资产生产链路。'),
       ),
@@ -89,7 +89,6 @@ export function buildV5Shell({ version = 'V5' } = {}) {
     ),
     el('div', { class: 'v5-footer-legal' },
       el('span', {}, '模型与贴图版权归原作者所有'),
-      el('span', {}, 'Three.js r186 · glTF Transform · 本地渲染'),
       el('span', { class: 'v5-footer-scope' }, '观展功能无需后端；分析 / 处理 / AI / 导出需本地完整版'),
     ),
   );
@@ -101,7 +100,9 @@ export function buildV5Shell({ version = 'V5' } = {}) {
 // 依据当前路由路径更新导航高亮
 export function syncNavActive(nav, pattern) {
   const topbar=nav.closest('.v5-topbar');
-  topbar.classList.toggle('is-scroll-nav',pattern==='/'||pattern==='/works');
+  const isIndexPage=pattern==='/'||pattern==='/works';
+  topbar.classList.toggle('is-scroll-nav',isIndexPage);
+  topbar.parentElement.querySelector('.v5-footer').classList.toggle('v5-footer-wide',isIndexPage);
   topbar.classList.remove('is-nav-hidden');
   const links = [...nav.querySelectorAll('.v5-nav-link')];
   for (const a of links) {

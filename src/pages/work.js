@@ -1,6 +1,8 @@
 // FORMA V5 — 作品详情页 #/work/:id
 // 公开详情的技术参数来自本页载入的模型，不猜测私人工作区的同名资产。
 import { el } from '../utils/dom.js';
+import { v5State } from '../ui/feedback.js';
+import { navigate } from '../core/router.js';
 
 import { createMiniViewer } from '../core/miniViewer.js';
 import { CULTURE } from '../models/curation.js';
@@ -9,7 +11,13 @@ const FIGURINE_IDS = ['sheng', 'dan', 'jing-red', 'jing-yellow', 'jing-white'];
 
 export function createWorkPage({ params, catalog = [] } = {}) {
   const id = params?.id || 'sheng';
-  const entry = catalog.find((c) => c.id === id) || { id, name: id, group: 'figurines' };
+  const entry = catalog.find((c) => c.id === id);
+  if (!entry) return v5State({
+    title: '找不到这件作品',
+    desc: '此链接中的作品不在当前图录中。',
+    actionLabel: '查看五件作品',
+    onAction: () => navigate('/works'),
+  });
   const culture = CULTURE[id] || { role: entry.name, line: '', desc: '此展品的谱式说明待补充。' };
   const idx = FIGURINE_IDS.indexOf(id);
   const prevId = FIGURINE_IDS[(idx - 1 + FIGURINE_IDS.length) % FIGURINE_IDS.length];

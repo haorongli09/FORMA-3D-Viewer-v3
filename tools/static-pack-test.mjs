@@ -85,7 +85,7 @@ try {
   page.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); });
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 
-  await page.goto(`${BASE}/#/`, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.goto(`${BASE}/#/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('.cur-stage[data-model-state="ready"]');
   ok('候选包首页真实五相群像可用',await page.$eval('.cur-stage',e=>e.dataset.figures==='5'&&!!e.querySelector('canvas')));
   ok('首页不重复作品图录',await page.$$eval('.cur-home .v5-series-thumb',es=>es.length===0));

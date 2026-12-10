@@ -19,7 +19,11 @@ export async function launchBrowser(options = {}) {
     executablePath: browserPath,
     headless: process.env.FORMA_TEST_HEADED !== '1',
     protocolTimeout: 180000,
-    args: ['--no-first-run', '--no-default-browser-check', '--mute-audio'],
+    args: [
+      '--no-first-run', '--no-default-browser-check', '--mute-audio',
+      ...(process.env.FORMA_TEST_SOFTWARE_GL === '1'
+        ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
+    ],
     ...options,
   });
 }

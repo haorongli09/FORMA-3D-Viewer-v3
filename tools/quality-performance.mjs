@@ -9,12 +9,15 @@ async function memory(p){return new Promise(r=>{p.once('message',r);p.send('form
 try{
  const be=await start('backend/server.mjs',{FORMA_BACKEND_PORT:'0'}),fe=await start('serve.mjs',{PORT:'0',FORMA_BACKEND:be.url});
  browser=await launchBrowser();const page=await browser.newPage();page.on('pageerror',e=>report.errors.push(e.message));
- await page.setViewport({width:1440,height:1000});await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
- await page.evaluateOnNewDocument(()=>{window.heroDraws=0;for(const type of [WebGLRenderingContext,WebGL2RenderingContext])for(const method of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const fn=type.prototype[method];if(!fn)continue;type.prototype[method]=function(...args){if(this.canvas.classList.contains('v5-hero-canvas'))window.heroDraws++;return fn.apply(this,args);};}});
+ await page.setViewport({width:1440,height:1000});await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+ await page.evaluateOnNewDocument(()=>{window.heroDraws=0;for(const type of [WebGLRenderingContext,WebGL2RenderingContext])for(const method of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const fn=type.prototype[method];if(!fn)continue;type.prototype[method]=function(...args){if(this.canvas.classList.contains('cur-live'))window.heroDraws++;return fn.apply(this,args);};}});
  const startTime=Date.now();await page.goto(fe.url+'/#/',{waitUntil:'networkidle0'});
- await page.waitForFunction(()=>document.querySelector('.v5-hero-3d')?.dataset.modelState==='ready',{timeout:30000});report.measurements.homeReadyMs=Date.now()-startTime;
+ await page.waitForFunction(()=>document.querySelector('.cur-stage')?.dataset.modelState==='ready'&&window.heroDraws>0,{timeout:30000});report.measurements.homeReadyMs=Date.now()-startTime;
  await page.screenshot({path:path.join(OUT,'home.png')});
+ await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+ await page.waitForFunction(()=>document.querySelector('.cur-stage')?.dataset.modelState==='poster'&&document.querySelector('.cur-poster')?.naturalWidth>0&&!document.querySelector('.cur-live'));
  report.measurements.reducedMotionHero=await page.evaluate(async()=>{const from=heroDraws,begin=performance.now();for(let i=0;i<120;i++)await new Promise(requestAnimationFrame);return {draws:heroDraws-from,elapsedMs:performance.now()-begin};});
+ assert.equal(report.measurements.reducedMotionHero.draws,0);
  const resources=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,duration:r.duration})));
  report.resources=resources;report.measurements.downloadBytes=resources.reduce((s,r)=>s+r.bytes,0);report.measurements.requestCount=resources.length;
  for(const id of ['sheng','dan','jing-red','jing-yellow','jing-white']){

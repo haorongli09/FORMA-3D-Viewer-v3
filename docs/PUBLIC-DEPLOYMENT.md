@@ -1,6 +1,6 @@
 # FORMA public showcase
 
-Site: https://a15876577124-alt.github.io/FORMA-3D-Viewer-v3/
+Site: https://haorongli09.github.io/FORMA-3D-Viewer-v3/
 
 GitHub Pages publishes only the `dist` artifact built by `.github/workflows/pages.yml` from `main`. The repository root is not the website root. Every successful deployment includes `SOURCE.json` with its source commit and `STATIC-MANIFEST.json` with shipped asset hashes.
 

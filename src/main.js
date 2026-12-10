@@ -138,10 +138,8 @@ function boot() {
     if(studio?.isActive)return studio.core.importFiles([...files]);
     return importFiles(files, viewer, {
       onMounted: (imported) => {
-        if (!extra.has(imported.id)) {
-          extra.set(imported.id, imported);
-          sidebar.addImported(imported, (id) => select(id));
-        }
+        extra.set(imported.id, imported);
+        sidebar.addImported(imported, (id) => select(id));
         adoptImported(imported);
         // 本地预览条目进 Studio 资源树（明确标注「未上传后端」）
         try { studio?.tree?.setLocalEntries([...extra.values()].map((e) => ({ id: e.id, name: e.name, format: e.format || 'model' }))); } catch { /* ignore */ }
@@ -182,7 +180,7 @@ function boot() {
     $('modelType').textContent = entry.formatLabel
       || (entry.procedural ? FORMAT_LABEL.procedural : null)
       || FORMAT_LABEL[st.format] || 'glTF 2.0 / GLB';
-    $('meshCount').textContent = `${st.meshes ?? 0} 个网格`;
+    $('meshCount').textContent = st.meshes == null ? '—' : `${st.meshes} 个网格`;
 
     $('immName').textContent = entry.name;
     $('immRoman').textContent = entry.sub || '';
@@ -233,6 +231,7 @@ function boot() {
       viewState.touch();
     }
 
+    if (!current.entry) updateMeta(entry);
     setProgress(2, '载入 ' + entry.name + '…');
     try {
       if (!await viewer.showEntry(entry, opts)) return false;
@@ -293,7 +292,9 @@ function boot() {
     viewer, capture, resetView,
     // Gallery 的辅助信息栏折叠走同一套布局系统（状态按模式分别保存）
     onToggleRail: () => {
+      const fromRailButton = ['glRailToggle', 'glRailRestore'].includes(document.activeElement.id);
       const hidden = studio?.layout?.toggleRail();
+      if (fromRailButton) $(hidden ? 'glRailRestore' : 'glRailToggle')?.focus({ preventScroll: true });
       toast(hidden ? '已收起右侧信息栏' : '已展开右侧信息栏', 'ok', 2000);
     },
   });
@@ -350,7 +351,7 @@ function boot() {
     },
     // 本地预览条目（拖进来但还没上传到后端）——在资源树里单列，不与后端资产混淆
     getLocalEntries: () => [...extra.values()].map((e) => ({ id: e.id, name: e.name, format: e.format || 'model' })),
-    onPreview: (id) => select(id),
+    onPreview: (id) => navigate('/gallery?work=' + encodeURIComponent(id)),
   });
 
   // V5 之前挂在右栏顶部的「AI 管线」折叠面板已由 Studio 的五个区域取代，
@@ -429,7 +430,8 @@ function boot() {
   $('viewPresets')?.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-yaw]');
     if (!b) return;
-    viewer.setViewPreset(Number(b.dataset.yaw), Number(b.dataset.pitch));
+    const frontYaw = getEntry()?.group === 'figurines' ? 90 : 0;
+    viewer.setViewPreset(frontYaw + Number(b.dataset.yaw), Number(b.dataset.pitch));
   });
 
   // --------------------------------------------------------- V5 shell ------
@@ -466,7 +468,16 @@ function boot() {
         navigate('/studio?demo=' + query.work, {replace:true}); return;
       }
       const want = query?.work || (current.entry?.group === 'figurines' || current.entry?.group === 'library' ? current.entry.id : first.id);
-      if (resolveEntry(want)) select(want);
+      if (resolveEntry(want)) {
+        select(want);
+      } else {
+        const fallback=current.entry?.group==='figurines'?current.entry:FIGURINES[0];
+        select(fallback.id);
+        galleryError.replaceChildren(
+          el('div',{},el('strong',{},'找不到这件作品'),el('p',{},'此链接中的作品不在当前图录中，可继续浏览其他作品。')),
+          el('button',{class:'gl-btn',type:'button',onClick:()=>navigate('/works')},'查看五件作品'));
+        galleryError.hidden=false;
+      }
       if (current.entry) gallery.syncInfo(current.entry);
     },
     leave: () => { viewer.ticket++; gallery.leave(); },
@@ -529,6 +540,7 @@ function boot() {
 
   if(caps.params.has('entry')&&!location.hash)location.replace('#/gallery?work='+encodeURIComponent(first.id));
   onNavigate(({ pattern }) => {
+    $('bootStatus').hidden = true;
     clearToasts();syncNavActive(nav, pattern);
     if(pattern!=='/gallery')galleryError.hidden=true;
     if(pattern!=='/gallery'&&(pattern!=='/studio'||IS_SHOWCASE))document.body.classList.remove('mode-gallery','mode-studio');
@@ -612,5 +624,5 @@ function boot() {
   return ready;
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
-else boot();
+// index.html imports this module after the complete page shell.
+boot();

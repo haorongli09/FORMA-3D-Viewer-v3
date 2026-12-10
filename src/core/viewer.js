@@ -14,7 +14,7 @@ import {
 } from '../models/place.js';
 import { snapshotBaseline, applyMaterialState, readEffective, sanitizeMaterials, ensureWireframeOverlay } from '../materials/override.js';
 import { buildProcedural } from '../models/procedural.js';
-import { loadGLTF, loadOBJ, loadFBX } from '../loaders/importers.js';
+import { loadGLTF, loadLocalModel } from '../loaders/importers.js';
 import { computeWeldedNormals } from '../loaders/normals.js';
 import { disposeObject, purgeRenderLists, snapshotMemory } from '../utils/dispose.js';
 import { setProgress, toast, formatNumber } from '../utils/dom.js';
@@ -159,6 +159,10 @@ export class Viewer {
   // ----------------------------------------------------------- load / mount --
 
   async _loadEntry(entry, ticket) {
+    if (entry.sourceFiles?.length) {
+      const [file, ...resources] = entry.sourceFiles;
+      return loadLocalModel(file, resources);
+    }
     if (entry.procedural) {
       const proc = buildProcedural(entry.procedural);
       return { root: proc, animations: [], extras: { format: 'procedural', name: entry.name } };

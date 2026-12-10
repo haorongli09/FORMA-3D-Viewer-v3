@@ -24,9 +24,9 @@ function captionFor(entry) {
   return entry.note || entry.kind || '';
 }
 
-function assetCard(entry, badge, onSelect) {
+function appendAssetCard(list, entry, badge, onSelect) {
   const node = el('button', {
-    class: 'asset', type: 'button', role: 'listitem',
+    class: 'asset', type: 'button',
     'data-id': entry.id, 'aria-label': entry.name,
     title: entry.source ? entry.source : entry.name,
   },
@@ -39,6 +39,7 @@ function assetCard(entry, badge, onSelect) {
     el('span', { class: 'asset-num' }, badge),
   );
   node.addEventListener('click', () => onSelect(entry.id));
+  list.append(el('div', { role: 'listitem' }, node));
   return node;
 }
 
@@ -101,15 +102,13 @@ export function buildSidebar({ onSelect }) {
   const listDemo = $('groupDemos');
 
   FIGURINES.forEach((entry, i) => {
-    const node = assetCard(entry, pad2(i + 1), onSelect);
-    listFig.append(node);
+    const node = appendAssetCard(listFig, entry, pad2(i + 1), onSelect);
     cards.set(entry.id, node);
     groupOf.set(entry.id, 'fig');
   });
 
   DEMOS.forEach((entry, i) => {
-    const node = assetCard(entry, 'D' + (i + 1), onSelect);
-    listDemo.append(node);
+    const node = appendAssetCard(listDemo, entry, 'D' + (i + 1), onSelect);
     cards.set(entry.id, node);
     groupOf.set(entry.id, 'demo');
   });
@@ -155,8 +154,11 @@ export function buildSidebar({ onSelect }) {
       setupGroupRaw(head, list, true);
     }
     const list = section.querySelector('.asset-list');
-    const node = assetCard(entry, '↧', onSelectImported || onSelect);
-    list.append(node);
+    const previous = cards.get(entry.id);
+    const restoreFocus = previous === document.activeElement;
+    const node = appendAssetCard(list, entry, '↧', onSelectImported || onSelect);
+    if (previous) previous.parentElement.replaceWith(node.parentElement);
+    if (restoreFocus) node.focus();
     cards.set(entry.id, node);
     strip.delete(entry.id);
     groupOf.set(entry.id, 'imported');
@@ -179,8 +181,7 @@ export function buildSidebar({ onSelect }) {
       setupGroupRaw(head, list, true);
     }
     const list = section.querySelector('.asset-list');
-    const node = assetCard(entry, '★', onSelectLibrary || onSelect);
-    list.append(node);
+    const node = appendAssetCard(list, entry, '★', onSelectLibrary || onSelect);
     cards.set(entry.id, node);
     strip.delete(entry.id);
     groupOf.set(entry.id, 'library');
