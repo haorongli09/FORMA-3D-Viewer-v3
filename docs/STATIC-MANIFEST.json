@@ -4,7 +4,7 @@
   "edition": "showcase",
   "totals": {
     "files": 119,
-    "bytes": 39848609,
+    "bytes": 39848604,
     "byKind": {
       "html-link": 7,
       "runtime-asset": 26,
@@ -361,8 +361,8 @@
     {
       "path": "src/pages/studioShowcase.js",
       "kind": "module",
-      "bytes": 3824,
-      "sha256": "916cdb7bb48d023a"
+      "bytes": 3819,
+      "sha256": "846f0e15705c2195"
     },
     {
       "path": "src/pages/work.js",

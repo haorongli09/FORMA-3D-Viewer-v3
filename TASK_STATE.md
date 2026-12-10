@@ -452,7 +452,7 @@
 
 | 依赖 | 状态 | 备注 |
 |------|------|------|
-| GitHub 仓库 `a15876577124-alt/FORMA-3D-Viewer-v3` | ✅ 已推送 8 提交、公开、Pages 在线 | 演示 <https://a15876577124-alt.github.io/FORMA-3D-Viewer-v3/> |
+| GitHub 仓库 `haorongli09/FORMA-3D-Viewer-v3` | ✅ 已推送 8 提交、公开、Pages 在线 | 演示 <https://haorongli09.github.io/FORMA-3D-Viewer-v3/> |
 | `feature/ai-asset-pipeline` 分支远程同步 | ⬜ 待推送 | 沙箱 git push 通道不稳定（502/schannel），失败时请求用户 GitHub Desktop 推送 |
 | WorkBuddy 云服务 LLM | ⬜ M0.5 验证 | 环境变量 `WORKBUDDY_VLM_AUTH_TOKEN` 存在；需 `connect_cloud_service` 取短期凭据 |
 | Blender | ❌ 不可用 | FBX 走 three.js FBXLoader 离线烘焙路线 |
