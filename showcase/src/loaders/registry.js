@@ -312,6 +312,25 @@ export function prepareDownload(url,progress,maxBytes,parts) {
   }};
 }
 
+// A response can finish behind another tab. Keep the verified compressed
+// bytes, but defer the next transfer, bitmap allocation and GPU work.
+// Switching the exhibit also wakes this waiter so its resources can close.
+export async function waitForPage(signal){
+  while(document.hidden){
+    signal.throwIfAborted();
+    await new Promise(resolve=>{
+      const wake=()=>{
+        document.removeEventListener('visibilitychange',wake);
+        signal.removeEventListener('abort',wake);
+        resolve();
+      };
+      document.addEventListener('visibilitychange',wake);
+      signal.addEventListener('abort',wake);
+    });
+  }
+  signal.throwIfAborted();
+}
+
 const MAX_DOWNLOAD=256*1024*1024;
 export async function fetchWithProgress(url,onProgress,{signal,idleMs,priority='auto',maxBytes=MAX_DOWNLOAD,checkpoint,resumeOnce=true,background=false}={}) {
   const limit=Math.min(MAX_DOWNLOAD,maxBytes);
@@ -353,6 +372,12 @@ export async function fetchWithProgress(url,onProgress,{signal,idleMs,priority='
     const chunks=[];
     // A single resume is safe only for a known, unchanged, uncompressed representation.
     for(let attempt=0;attempt<2;attempt++){
+      // A cache miss, backoff or range handoff may finish behind another
+      // tab. Do not start the next background transfer or its idle clock.
+      if(background&&globalThis.document?.hidden){
+        clearTimeout(timer);
+        await waitForPage(controller.signal);
+      }
       heartbeat();
       const headers=received ? {Range:'bytes='+received+'-','If-Range':etag} : {};
       const res=await fetch(url,{signal:controller.signal,headers,priority,cache:invalid.has(url)?'reload':'default'});

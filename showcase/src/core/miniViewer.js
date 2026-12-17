@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadGLTF } from '../loaders/importers.js';
 import { loadExhibit, enhance } from '../loaders/progressive.js';
 import { streamFor } from '../runtime.js';
-import { Environment } from '../lighting/environment.js';
+import { Environment, prepareFirstFrame } from '../lighting/environment.js';
 import { Lighting, TONE_MAP } from '../lighting/studio.js';
 import { Stage } from '../stage/ground.js';
 import { PUBLIC_RENDER_PROFILE } from '../lighting/profile.js';
@@ -110,17 +110,18 @@ export function createMiniViewer({
       const loaded=await loadExhibit(modelUrl,streamFor(modelUrl),{signal,download},
         (bytes,image)=>loadGLTF(modelUrl,{signal,bytes,image}));
       if(disposed){disposeObject(loaded.root,{closeImages:true});return null;}
-      model = loaded.root;
-      sanitizeMaterials(model,renderer.capabilities.getMaxAnisotropy());
-      bounds=normalizeModel(model,undefined,expected?.display?.pivot).box;
-      lighting.setMode(PUBLIC_RENDER_PROFILE.lights,expected);lighting.fitTo(bounds);
+      const exhibit=loaded.root;
+      root.add(exhibit);
+      sanitizeMaterials(exhibit,renderer.capabilities.getMaxAnisotropy());
+      const box=normalizeModel(exhibit,undefined,display?.pivot).box;
+      lighting.setMode(PUBLIC_RENDER_PROFILE.lights,expected);lighting.fitTo(box);
       if(stage){
-        stage.fitTo(bounds,true,display.base);
+        stage.fitTo(box,true,display.base);
         stage.setShadowOpacity(lighting.preset.shadowOpacity);
         stage.setContactAO(lighting.preset.contactAO);
       }
       const textures=new Set();
-      model.traverse((o) => {
+      exhibit.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow=true;o.receiveShadow=true;
         stats.meshes++;
@@ -132,10 +133,17 @@ export function createMiniViewer({
           for(const value of Object.values(m))if(value?.isTexture)textures.add(value);
         }
       });
-      root.add(model);
       if(expected&&(stats.tris!==expected.tris||stats.verts!==expected.verts||!textures.size))
         throw new Error('模型与作品图录不符');
       stats.textures=textures.size;stats.maxTextureWidth=Math.max(0,...[...textures].map(t=>t.image?.width||0));
+      // Let visitors follow a detail link while the scene compiles. Hold
+      // the model back from the resize and controls callbacks until ready.
+      if(display&&renderer.extensions.has('KHR_parallel_shader_compile')){
+        try{await prepareFirstFrame(renderer,scene,camera,scene,signal);}
+        catch{ /* A normal first render can compile on demand. */ }
+        if(disposed)return null;
+      }
+      model=exhibit;bounds=box;
       renderer.shadowMap.needsUpdate=true;
       frame();
       start();

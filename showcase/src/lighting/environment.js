@@ -40,6 +40,20 @@ export async function exhibitRoom(strip){
 }
 
 export { BACKDROPS };
+
+// On the first draw with KHR_parallel_shader_compile, let input through
+// while shaders compile. Three r186's compileAsync keeps polling beyond
+// a timeout on its promise. Check the live programs with a finite budget.
+export async function prepareFirstFrame(renderer, root, camera, scene, signal) {
+  if(signal?.aborted)return;
+  renderer.compile(root,camera,scene);
+  const gl=renderer.getContext(),deadline=performance.now()+500;
+  while(!signal?.aborted && performance.now()<deadline && !gl.isContextLost() &&
+        renderer.info.programs?.some(program=>program.isReady?.()===false)){
+    await new Promise(resolve=>setTimeout(resolve,12));
+  }
+}
+
 function makeBackdropTexture(spec) {
   const c=backdropCanvas(spec);
   const tex = new THREE.CanvasTexture(c);

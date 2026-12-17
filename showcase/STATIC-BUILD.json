@@ -1,8 +1,8 @@
 {
   "builtFrom": "tools/static-release.mjs",
   "edition": "showcase",
-  "files": 200,
-  "bytes": 58143803,
+  "files": 199,
+  "bytes": 58184003,
   "offlineOnly": [
     "后端 AI 管线（/api/*）不包含在静态包内"
   ],

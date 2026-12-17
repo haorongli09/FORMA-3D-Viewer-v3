@@ -1,5 +1,6 @@
 import { STREAMS } from './models/streamManifest.js';
 import { fetchWithProgress } from './loaders/registry.js';
+import { getJSON } from './utils/storage.js';
 
 // Only the static packager changes this marker. A connection failure never changes edition.
 export const IS_SHOWCASE = document.documentElement.dataset.edition === 'showcase';
@@ -57,18 +58,14 @@ export function slowFirstPage(){
 // start belongs to the selection, not to a particular model. Flicking
 // through the rail never extends the absolute deadline.
 export function firstVisit(mode,warmRoom){
-  let enabled=!!mode,snapshot;
-  try{
-    enabled=enabled&&!!globalThis.Worker&&!!globalThis.DecompressionStream&&
-      !!globalThis.ResizeObserver;
-    if(enabled){
-      const saved=localStorage.getItem('forma3d.v4.views');
-      if(saved){
-        snapshot=JSON.parse(saved);
-        if(!snapshot?.views)enabled=false;
-      }else if(localStorage.getItem('forma3d.v3.views'))enabled=false;
-    }
-  }catch{enabled=false;}
+  let enabled=!!mode&&!!globalThis.Worker&&!!globalThis.DecompressionStream&&!!globalThis.ResizeObserver;
+  let snapshot;
+  // Use the same read path as ViewState, including in a tab without
+  // persistent storage. The old schema still needs the renderer to migrate.
+  if(enabled){
+    snapshot=getJSON('forma3d.v4.views');
+    if(snapshot ? !snapshot.views : getJSON('forma3d.v3.views'))enabled=false;
+  }
   // At most five camera records, never the temporary camera of a chapter.
   const edits=new Map();
   let closed=false,started=!enabled,resolveReady,timer;
@@ -174,10 +171,13 @@ export function firstVisit(mode,warmRoom){
       // the context before Three takes over. Reuse the verified decode.
       intent.present=()=>{
         if(closed||signal.aborted||document.hidden||surface.active)return;
-        const prior=surface.camera;
-        if(surface.closed)surface=intent.surface=fresh(prior||seed);
-        const handoff=surface.show(data,prior?null:intent.subject);
+        // Refit an active catalogue stop at the restored size. A new stop
+        // selected during context loss takes precedence over the lost frame.
+        const prior=surface.camera,reframe=intent.reframe||surface.fitOnResize;
+        if(surface.closed)surface=intent.surface=fresh(reframe?null:prior||seed);
+        const handoff=surface.show(data,prior&&!reframe?null:intent.subject);
         if(handoff){
+          intent.reframe=false;
           intent.finish=handoff;
           intent.onPreview();
         }

@@ -1,6 +1,6 @@
 // A single mesh through first inspection, exact vertex restoration and HD.
 import { TextureSource } from 'three';
-import { fetchStreamPart, fetchWithProgress, previewInterrupted } from './registry.js';
+import { fetchStreamPart, fetchWithProgress, previewInterrupted, waitForPage } from './registry.js';
 import { disposeObject } from '../utils/dispose.js';
 import { unpack, unpackPreview } from './unpack.js';
 
@@ -67,12 +67,14 @@ async function restorePrecision(loaded,signal,onProgress,redraw){
   const transfer=loaded.pendingCorrection ? {buffer:loaded.pendingCorrection} :
     fetchStreamPart(correction.url,onProgress,{
       signal,background:true,maxBytes:correction.bytes,checkpoint:loaded,
-    }).then(result=>{
+    }).then(async result=>{
       signal.throwIfAborted();
       loaded.pendingCorrection=result.buffer;
+      if(document.hidden)await waitForPage(signal);
       return result;
     });
   const {glb}=await unpack(transfer,signal,correction.hash,loaded.coarse);
+  if(document.hidden)await waitForPage(signal);
   signal.throwIfAborted();
   const n=new DataView(glb).getUint32(12,true);
   const {bufferViews}=JSON.parse(new TextDecoder().decode(new Uint8Array(glb,20,n)));
@@ -86,7 +88,18 @@ async function restorePrecision(loaded,signal,onProgress,redraw){
   });
   // Keep downloading the texture even if the visitor is comparing grades.
   // Postpone only the in-place publication. A switch discards the listener.
-  const publish=()=>{
+  function publish(){
+    // A blur releases the comparison even if the tab is still in the
+    // background. Re-check both conditions each time it becomes eligible.
+    if(signal.aborted)return;
+    if(document.hidden){
+      document.addEventListener('visibilitychange',publish,{once:true,signal});
+      return;
+    }
+    if(loaded.heldQuality){
+      loaded.heldQuality.signal.addEventListener('abort',publish,{once:true,signal});
+      return;
+    }
     for(let i=0;i<list.length;i++){
       list[i].array.set(data[i]);
       list[i].needsUpdate=true;
@@ -96,9 +109,8 @@ async function restorePrecision(loaded,signal,onProgress,redraw){
     loaded.coarse=null;
     delete loaded.pendingCorrection;
     redraw(true);
-  };
-  if(loaded.heldQuality)loaded.heldQuality.signal.addEventListener('abort',publish,{once:true,signal});
-  else publish();
+  }
+  publish();
 }
 
 // Keep the visible preview intact until every row and the final mipmaps are
@@ -118,6 +130,7 @@ async function uploadHD(renderer,texture,signal){
     const rows=256;
     for(let y=0;y<height;y+=rows){
       if(y)await new Promise(resolve=>{resume=resolve;frame=requestAnimationFrame(resolve);});
+      if(document.hidden)await waitForPage(signal);
       signal.throwIfAborted();
       const end=Math.min(y+rows,height);
       texture.generateMipmaps=generate&&end===height;
@@ -138,9 +151,11 @@ async function installMap(loaded,renderer,buffer,signal,fine){
   const type=fine?'image/avif':'image/webp';
   let image,next;
   try{
+    if(document.hidden)await waitForPage(signal);
     signal.throwIfAborted();
     image=await createImageBitmap(new Blob([buffer],{type}),
       {colorSpaceConversion:'none',premultiplyAlpha:'none'});
+    if(document.hidden)await waitForPage(signal);
     signal.throwIfAborted();
     if(image.width!==2048 || image.height!==2048)throw Error('高清尺寸不符');
     const {materials,map}=mapsOf(loaded.root,loaded.fineBound?2048:loaded.stream.size);
@@ -152,7 +167,8 @@ async function installMap(loaded,renderer,buffer,signal,fine){
     signal.throwIfAborted();
     // A comparison can begin midway through the upload. The unbound
     // texture stays private until release, or is disposed on cancellation.
-    if(loaded.heldQuality){
+    while(loaded.heldQuality||document.hidden){
+      if(document.hidden){await waitForPage(signal);continue;}
       const release=loaded.heldQuality.signal;
       await new Promise(resolve=>{
         release.addEventListener('abort',resolve,{once:true,signal});
@@ -276,6 +292,7 @@ export function enhance(loaded,renderer,container,redraw,inspecting){
       }else sharpen();
     }
     try{
+      if(document.hidden)await waitForPage(signal);
       if(loaded.coarse){
         await restorePrecision(loaded,signal,(_,n,size,canPause)=>advance(n,size-n,canPause),redraw);
         signal.throwIfAborted();
@@ -283,6 +300,7 @@ export function enhance(loaded,renderer,container,redraw,inspecting){
       // Keep only the checked compressed original across an interrupted
       // decode or upload. The private GPU texture and bitmap are disposable.
       if(!loaded.pendingHD){
+        if(document.hidden)await waitForPage(signal);
         const result=await fetchStreamPart(hd.url,(_,n,size,canPause)=>advance(correction.bytes+n,size-n,canPause),{
           signal,priority:'low',background:true,maxBytes:hd.bytes,checkpoint:loaded,
         });

@@ -4,9 +4,8 @@
 // file paths, and geometry statistics measured straight out of the GLBs.
 // No invented design story, no invented cultural background, no invented results.
 //
-// Source of truth for the figurines:
-//   D:\Qiong Opera Reimagined\...\3D模型v5_OBJ\0X_XXX\{*.obj, material.mtl, tripo_material_<uuid>.png}
-// converted to GLB by trimesh, then repaired by tools/fix-glb.mjs.
+// Five original OBJ bundles, each with material.mtl and a colour texture.
+// Converted to GLB by trimesh and repaired by tools/fix-glb.mjs.
 
 // Display is a non-destructive installation of each original. Views are
 // [azimuth, elevation, fitted distance, relative target height] in radians.
@@ -142,6 +141,21 @@ export function galleryView(entry, part = 'full', viewer) {
 // Keep the first interactive view and the full renderer on the same lens.
 export function fitDetail(view,wide,aspect) {
   return {...view,distMul:Math.max(view.distMul,Math.min(.75,(wide+.105)/(aspect*1.45)))};
+}
+
+// Match an untouched detail before the viewport changes. The view may
+// have arrived from the quick renderer. Preserve any orbit, pan or zoom.
+export function refitDetail(entry,pose,wide,from,to){
+  if(!entry?.detail||from===to||pose.targetXMul||pose.targetZMul)return pose;
+  for(const part of ['face','robe','side']){
+    const base=galleryView(entry,part);
+    if(Math.abs(base.yaw-pose.yaw)>1e-5||Math.abs(base.pitch-pose.pitch)>1e-5||
+       Math.abs(base.targetYMul-pose.targetYMul)>1e-5)continue;
+    if(Math.abs(fitDetail(base,wide,from).distMul-pose.distMul)<1e-5){
+      return {...pose,distMul:fitDetail(base,wide,to).distMul};
+    }
+  }
+  return pose;
 }
 
 // Procedural geometry demos. Generated live from three.js primitives; these exist

@@ -1,4 +1,4 @@
-import {fitDetail,galleryView} from '../models/catalog.js';
+import {fitDetail,galleryView,refitDetail} from '../models/catalog.js';
 
 // One short-lived pass for a fresh visit on a slow connection. Same canvas,
 // digest-checked vertex data and bitmap as the full exhibit. Never user files.
@@ -260,7 +260,7 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
   const original={...initial,targetXMul:0,targetZMul:0,fov:38};
   const pose={...(saved||original)};
   const watch=(target,event,fn)=>target.addEventListener(event,fn,{signal:events.signal,passive:false});
-  let frame,closed=false,done,paint,axes,program;
+  let frame,closed=false,done,paint,axes,program,fitOnResize=false;
   function release(){
     if(closed)return;
     closed=true;
@@ -283,6 +283,7 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
     const width=Math.floor(w*caps.dpr),height=Math.floor(h*caps.dpr);
     if(canvas.width!==width)canvas.width=width;
     if(canvas.height!==height)canvas.height=height;
+    if(fitOnResize&&axes&&axes.aspect!==w/h)Object.assign(pose,refitDetail(entry,pose,axes.wide,axes.aspect,w/h));
     axes=paint(pose,w,h);
   }
   function request(){
@@ -298,7 +299,8 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
     const [a,b]=points.values();
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   }
-  function change(){
+  function change(detail=false){
+    fitOnResize=detail;
     // Keep just the live pose once the visitor actually moves it. Resizes
     // and automatic redraws must not replace an untouched personal view.
     remember?.(pose);
@@ -361,7 +363,7 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
     if(points.size&&!closed)await new Promise(r=>{done=r;});
     // A lost drawing buffer has no frame to copy. A completed interaction
     // still owns its camera while the viewer waits for the restore event.
-    if(closed||gl.isContextLost())return {camera:pose,remove(){},retire(){}};
+    if(closed||gl.isContextLost())return {camera:pose,fitOnResize,remove(){},retire(){}};
     // The renderer resets its drawing buffer at construction. Keep exactly
     // the last frame over that gap. This 2D copy never owns input or a second WebGL context.
     const still=document.createElement('canvas');
@@ -374,7 +376,7 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
     }catch{still.remove();}
     finally{release();}
     const remove=()=>{still.remove();still.width=still.height=1;};
-    return {camera:pose,remove,retire(){
+    return {camera:pose,fitOnResize,remove,retire(){
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         still.classList.add('retire');
         setTimeout(remove,160);
@@ -385,6 +387,7 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
   function show(decoded,part){
     if(closed||document.hidden||!canvas.getClientRects().length)return;
     try{
+      fitOnResize=!!part;
       paint=surface(gl,entry,decoded,cleanup,program,part);
       draw();
       if(!axes||gl.isContextLost()||gl.getError()!==gl.NO_ERROR){release();return;}
@@ -421,6 +424,7 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
   return {release,show,
     get closed(){return closed;},
     get camera(){return axes?{...pose}:null;},
+    get fitOnResize(){return fitOnResize;},
     get active(){return !!axes&&!closed;},
     // Synchronous only. Loan the existing context for shader compilation,
     // never a render or a resize. Resume this exact image before yielding.
@@ -455,7 +459,7 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
     inspect(part,focus){
       if(!this.active||!['face','robe','side'].includes(part))return;
       Object.assign(pose,original,fitDetail(galleryView(entry,part),axes.wide,axes.aspect),focus);
-      change();
+      change(!focus);
       return true;
     },
     nudge(yaw,zoom){

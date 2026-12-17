@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 
-import { Environment, BACKDROPS } from '../lighting/environment.js';
+import { Environment, BACKDROPS, prepareFirstFrame } from '../lighting/environment.js';
 import { Lighting, TONE_MAP } from '../lighting/studio.js';
 import { PUBLIC_RENDER_PROFILE } from '../lighting/profile.js';
 import { Stage } from '../stage/ground.js';
+import { refitDetail } from '../models/catalog.js';
 import { PostFX } from '../post/composer.js';
 import {
   normalizeModel, fitDistance, applyView, readView, countGeometry, PADDING_STANDARD, PADDING_IMMERSIVE,
@@ -311,8 +312,14 @@ export class Viewer {
       }
       // A hidden route can reappear at exactly the old size.
       if(this.size?.w===w && this.size.h===h){this._wake();return;}
-      const previous = (this.camera.userData.exhibit || this.currentEntry?.assetId) && this.modelRoot && this.size &&
+      let previous = (this.camera.userData.exhibit || this.currentEntry?.assetId) && this.modelRoot && this.size &&
         this.camera.aspect !== w/h ? this.readCamera() : null;
+      if(previous&&this.fitOnResize&&this.currentEntry?.detail&&!this.pair&&!this.cameraLocked&&
+        !this.lightComparison&&!this.materialComparison&&!this.compareRig){
+        const size=this.box.getSize(new THREE.Vector3());
+        const wide=Math.max(size.x,size.z)/this.modelHeight;
+        previous=refitDetail(this.currentEntry,previous,wide,this.camera.aspect,w/h);
+      }
       this.size = { w, h };
       // The opening canvas already has physical dimensions. Applying the
       // ratio to those a second time allocates an oversized buffer first.
@@ -321,7 +328,7 @@ export class Viewer {
       this.camera.updateProjectionMatrix();
       this.post.setSize(w, h, this.caps.dpr);
       this._invalidate();
-      if (previous) this.applyViewAngle(false, previous);
+      if (previous) this.applyViewAngle(false, previous, this.fitOnResize);
     };
     apply();
     window.addEventListener('resize', apply);
@@ -344,6 +351,10 @@ export class Viewer {
     // single sRGB colour map). Borrow the base attributes without drawing it.
     const variant=new THREE.Mesh(this.stage.plinth.geometry,material);
     this.releaseVariant=()=>{
+      // A fast mesh can finish transfer before its materials are ready.
+      // Retire the pending shadow pass with the variant, including on loss.
+      if(this.stageFrame!=null)cancelAnimationFrame(this.stageFrame);
+      this.stageFrame=null;
       material.dispose();
       texture.dispose();
       this.releaseVariant=null;
@@ -367,15 +378,20 @@ export class Viewer {
        document.hidden||this.contextLost)return;
     const renderer=this.renderer;
     const scissor=renderer.getScissor(new THREE.Vector4()),enabled=renderer.getScissorTest();
+    const group=this.stage.group,visible=group.visible;
     try{
       if(!this.scene.background)this.environment.setBackdrop('ink');
       renderer.setScissorTest(true);
       renderer.setScissor(0,0,0,0);
+      // Use the empty scissor to prime only the VSM filters and backdrop.
+      // No colour pass should wait on the pending foreground shaders.
+      group.visible=false;
       renderer.render(this.scene,this.camera);
     }catch{
       // A warm-up must never prevent the regular first draw.
       renderer.shadowMap.needsUpdate=true;
     }finally{
+      group.visible=visible;
       renderer.setScissor(scissor);
       renderer.setScissorTest(enabled);
     }
@@ -393,11 +409,7 @@ export class Viewer {
     const switching = entry.group === 'figurines' && this.modelRoot?.visible && this.camera.userData.exhibit;
     const onProgress = (r, loaded, total) => {
       if(ticket!==this.ticket)return;
-      if(stream && !this.modelRoot && r===1){
-        if(this.stageFrame!=null)cancelAnimationFrame(this.stageFrame);
-        this.stageFrame=null;
-        this.onPreviewTransferred?.();
-      }
+      if(stream && !this.modelRoot && r===1)this.onPreviewTransferred?.();
       const pct = r===1?100:Math.min(99,Math.round(r*100));
       if (switching || stream) {
         const label = total && pct >= 100 ? '正在准备' : '正在载入';
@@ -418,7 +430,7 @@ export class Viewer {
         // empty room, change the model, or wait on this optional work.
         try{
           this.stage.fitTo(this.box,true);
-          this.renderer.compileAsync(this.stage.group,this.camera,this.scene).catch(()=>{});
+          this.renderer.compile(this.stage.group,this.camera,this.scene);
         }catch{ /* A failed precompile still has the regular first draw. */ }
       }
     }
@@ -429,7 +441,7 @@ export class Viewer {
     res.extras.loadMs = Math.round(performance.now() - t0);
     if(res.ownsImages && !this.contextLost && !this.modelRoot && !signal?.aborted &&
        this.renderer.extensions.has('KHR_parallel_shader_compile')){
-      const ready=this._warmMaterials(res);
+      const ready=this._warmMaterials(res,signal);
       if(fromOrbit&&res.stream){
         // The fast pass already yielded its canvas. Bind the real camera
         // in this task so a new drag cannot be reset after shader polling.
@@ -445,19 +457,14 @@ export class Viewer {
     return res;
   }
 
-  async _warmMaterials(res){
+  async _warmMaterials(res,signal){
     const start=performance.now();
-    let timeout;
     try {
       setProgress(100,'正在准备展品材质…');
-      await Promise.race([
-        this.renderer.compileAsync(res.root,this.camera,this.scene),
-        new Promise(resolve=>{timeout=setTimeout(resolve,500);}),
-      ]);
+      await prepareFirstFrame(this.renderer,res.root,this.camera,this.scene,signal);
     } catch {
       // Optional warm-up only. The normal render path compiles on demand.
     } finally {
-      clearTimeout(timeout);
       res.extras.warmupMs=Math.round(performance.now()-start);
     }
   }
@@ -832,8 +839,11 @@ export class Viewer {
     camera.updateMatrixWorld();
   }
 
-  applyViewAngle(reset, viewState) {
+  applyViewAngle(reset, viewState, fitOnResize=false) {
     if (!this.modelRoot) return;
+    // An exact saved observation may have the same numbers as a catalogue
+    // close-up. Only a live request for that close-up follows the viewport.
+    this.fitOnResize=fitOnResize;
     // Buttons and keyboard move the camera just like OrbitControls. The fixed
     // exhibit shadow only needs rebuilding after an actual scene change.
     this._invalidate(true);

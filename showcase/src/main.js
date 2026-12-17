@@ -10,6 +10,7 @@ import { buildV5Shell, syncNavActive } from './ui/shell.js';
 import { activePattern, startRouter, registerRoute, setNotFound, onNavigate, navigate } from './core/router.js';
 import { loadingPhoto, v5State } from './ui/feedback.js';
 import { createHomePage } from './pages/home.js';
+import { createWorkPage } from './pages/work.js';
 import { catalogueImage, createCollectionPage } from './pages/collection.js';
 import { setupChrome, importTarget } from './ui/chrome.js';
 import { importFiles, leaveExhibit, prepareDownload, previewInterrupted } from './loaders/registry.js';
@@ -38,6 +39,16 @@ function boot(canvas,caps,startPart) {
   const compactRoom=!!startPart;
   const galleryStart=location.hash.startsWith('#/gallery');
   const previewParts=new Map();
+  // A detail page can use the decoded Gallery picture until its large
+  // catalogue image or 3D view is ready. Transfer just this one node.
+  let lastPhoto;
+  function takePreview(src){
+    const photo=lastPhoto,image=photo?.querySelector('img');
+    if(!image?.naturalWidth||image.getAttribute('src')!==src||photo.isConnected)return;
+    lastPhoto=null;
+    photo.removeAttribute('id');
+    return photo;
+  }
   const pace=galleryStart&&compactRoom&&openingMode(caps.mobile||IS_SHOWCASE);
   // Start the chosen preview before building the rails and measuring the
   // mobile stage. Only that route may claim the in-flight transfer.
@@ -82,6 +93,7 @@ function boot(canvas,caps,startPart) {
   });
   let viewer,viewState,inspector,local,preparing,failed=false;
   function cancelPreparation(){
+    closeChapter();
     clearTimeout(preparing?.timer);
     if(preparing?.finish)sidebar.select(null,false);
     preparing?.download?.cancel();
@@ -275,12 +287,40 @@ function boot(canvas,caps,startPart) {
   function manualOrbit() {
     if ((viewer.camera.userData.exhibit || current.entry?.assetId) && viewer.controls.autoRotate) toggle('autoRotate');
   }
-  let tour,guideLoad,beforeGuide;
+  let tour,guideLoad,beforeGuide,chapter;
+  function closeChapter(){
+    if(chapter?.preview){
+      chapter.preview.panel.close();
+      if(!viewer?.currentEntry)$('glGuide').disabled=true;
+    }
+    chapter=null;
+  }
+  // Only a deep link requests this module during startup. Moving to another
+  // stop reuses the download, including changes before the first mesh arrives.
+  function readChapter(entry,part){
+    if(!part){closeChapter();return;}
+    if(chapter?.entry===entry){
+      chapter.part=part;
+      chapter.preview?.show(part);
+      return;
+    }
+    closeChapter();
+    const token=chapter={entry,part};
+    import('./ui/guidedVisit.js').then(({previewChapter})=>{
+      if(token!==chapter)return;
+      token.preview=previewChapter(entry,(id,k,from)=>{
+        if(token===chapter)select(id,k==='full'?{restore:true,overview:true}:{guide:k,from});
+      });
+      token.preview.show(token.part);
+    }).catch(()=>{if(token===chapter)closeChapter();});
+  }
   function endGuide(restore=true,focus=false){
+    if(guideLoad)closeChapter();
     guideLoad=null;
     $('glGuide').removeAttribute('aria-busy');
     if(!tour&&!beforeGuide)return false;
     const entry=getEntry();
+    if(!tour&&entry)cancelCue(entry.id);
     tour?.close();
     tour=null;
     viewState.returnCamera();
@@ -298,6 +338,7 @@ function boot(canvas,caps,startPart) {
     return true;
   }
   async function toggleGuide(framed){
+    if(!framed&&chapter){select(chapter.entry.id,{restore:true});return;}
     if(guideLoad)return;
     if(endGuide(true,true))return;
     const entry=getEntry();
@@ -306,7 +347,7 @@ function boot(canvas,caps,startPart) {
     // the frame (and any subsequent drag) while the labels are loading.
     if(framed){
       following=false;
-      gallery.showSeries(framed,false);
+      gallery.showSeries(framed==='full'?'face':framed,false);
       beforeGuide={entry,subject:'face',detail:null};
     }
     const token=guideLoad={framed};
@@ -328,7 +369,8 @@ function boot(canvas,caps,startPart) {
         borrow(entry);
         inspector.sync(viewState.get(entry));
       }
-      tour=guidedVisit(viewer,inspect,select);
+      tour=guidedVisit(viewer,inspect,select,chapter?.preview?.panel);
+      chapter=null;
       tour.show(entry,null,framed);
     }catch{
       if(token===guideLoad){
@@ -379,10 +421,16 @@ function boot(canvas,caps,startPart) {
     return {yaw,targetXMul:x*side,targetZMul:z*side,
       targetYMul:Math.max(.09,Math.min(.91,hit.point.y/height))};
   }
+  function cancelCue(id){
+    if(chapter?.entry.id===id)closeChapter();
+    if(history.state?.formaGuide?.work===id&&location.hash.startsWith('#/gallery?'))
+      history.replaceState(null,'');
+  }
   function inspect(part, hit) {
     if(!viewer){
       const focus=hit&&focusOn(hit,hit.yaw,1.6,hit.height);
       if(preparing?.surface?.inspect(part,focus)){
+        if(hit||history.state?.formaGuide?.part!==part)cancelCue(preparing.id);
         preparing.subject=part;
         preparing.picked=!!hit;
         gallery.showDetail(resolveEntry(preparing.id),hit?null:part);
@@ -402,7 +450,7 @@ function boot(canvas,caps,startPart) {
     manualOrbit();
     const view = galleryView(work,part,viewer);
     if(hit)Object.assign(view,focusOn(hit,viewer.readCamera().yaw,viewer.focusUnit,viewer.modelHeight));
-    viewer.applyViewAngle(false, view);
+    viewer.applyViewAngle(false, view, !!entry.detail&&!hit&&part!=='full');
     if(!hit)viewer.pair?.align(part,viewer.readCamera().distMul);
     viewer.onStateChange();
   }
@@ -422,6 +470,7 @@ function boot(canvas,caps,startPart) {
   function resetView() {
     if(!viewer){
       if(preparing?.surface?.active){
+        cancelCue(preparing.id);
         preparing.subject=null;
         preparing.picked=false;
         gallery.showDetail(resolveEntry(preparing.id),null);
@@ -558,7 +607,17 @@ function boot(canvas,caps,startPart) {
 
   // Restore the first exhibit once after a genuine loss of connectivity.
   // A hidden tab, a later choice or an already-viewable work keeps priority.
-  let reconnect;
+  let reconnect,retarget;
+  // Distinct links to this work resolve to the same short URL. Back and
+  // Forward can then change the history entry without firing hashchange.
+  let lastWorkHash;
+  window.addEventListener('popstate',()=>{
+    if(activePattern()!=='/gallery'||location.hash!==lastWorkHash)return;
+    const id=new URLSearchParams(location.hash.split('?')[1]).get('work');
+    if(!id||id!==(viewer?.pending||preparing||current.entry)?.id||!BY_ID.get(id)?.detail)return;
+    const saved=history.state?.formaGuide;
+    select(id,{restore:true,guide:saved?.work===id?saved.part:null});
+  });
   function retryOnReturn(id,focus,guide){
     const waiter=reconnect=new AbortController();
     const retry=()=>{
@@ -584,13 +643,14 @@ function boot(canvas,caps,startPart) {
     cancelPairing();
     if(!entry.detail)endPair(false);
     if (entry.group === 'demos') return navigate(`/studio?demo=${entry.id}`);
-    if (!opts.force && (viewer?.pending||preparing)?.id===entry.id) return false;
+    const same=!opts.force&&(viewer?.pending||preparing)?.id===entry.id;
     const part=value=>entry.detail&&['face','robe','side'].includes(value)?value:null;
-    const guide=part(opts.guide);
-    const focus=guide||part(opts.focus);
+    let guide=part(opts.guide),focus=guide||part(opts.focus);
+    if(same&&!focus&&!opts.restore)return false;
+    const stop=history.state?.formaGuide;
     if(guide)endPair(false);
-    if(!entry.detail||focus||guideLoad)endGuide();
-    cancelPreparation();
+    if(!entry.detail||focus||guideLoad||opts.restore)endGuide();
+    if(!same)cancelPreparation();
     galleryError.hidden=true;
     still.hidden=true;
 
@@ -603,9 +663,19 @@ function boot(canvas,caps,startPart) {
       // A detail link is an entry cue, not a permanent camera setting.
       query.delete('focus');
       query.delete('guide');
-      history.replaceState(null, '', '#/gallery?' + query.toString());
+      // A weak connection can leave a long gap between normalizing the URL
+      // and displaying the requested stop. A reload in that gap must work too.
+      const cue=guide?(opts.from?{work:entry.id,part:guide,from:opts.from}:
+        stop?.work===entry.id&&stop.part===guide?stop:{work:entry.id,part:guide}):
+        tour?.stopFor(entry,opts.visit);
+      history.replaceState(cue?{formaGuide:cue}:null, '', '#/gallery?' + query.toString());
+      lastWorkHash=location.hash;
     }
 
+    if(same){
+      retarget?.(opts.overview?'full':guide,focus);
+      return false;
+    }
     // The active item already owns the camera, progress element and request.
     // A different pending selection still needs to be cancelled on a return.
     if(!opts.force&&viewer?.galleryActive&&!viewer.pending&&current.entry?.id===entry.id&&
@@ -630,9 +700,30 @@ function boot(canvas,caps,startPart) {
     else gallery?.setNavigation(entry.id);
     showPreview($('loader'),current.entry?null:entry);
     const preview=$('loader').querySelector('#loadingPreview');
+    lastPhoto=preview;
     sidebar.loading(entry.id);
     setProgress(0, '载入 ' + entry.name + '…');
     let bridge;
+    // Another link can name a different detail before this very same
+    // transfer completes. Keep its bytes and update both viewing stages.
+    const follow=(mark,point)=>{
+      guide=mark;
+      focus=point;
+      if(preparing||chapter)readChapter(entry,guide);
+      if(preparing){
+        preparing.subject=point;
+        preparing.picked=false;
+        preparing.reframe=!!preparing.surface?.closed;
+        if(point)preparing.surface?.inspect(point);
+        else preparing.surface?.reset();
+        gallery.showDetail(entry,point);
+      }else if(bridge){
+        bridge.subject=point;
+        bridge.picked=false;
+        bridge.camera=null;
+      }
+    };
+    retarget=follow;
     try {
       const stream=entry.group==='figurines' ? streamFor(entry.file) : null;
       if(failed&&!(opening.canPreview&&stream?.preview&&entry.display))throw new Error('三维模块不可用');
@@ -689,6 +780,7 @@ function boot(canvas,caps,startPart) {
             setProgress(pct,pct>=100?'正在准备 '+entry.name+'…':'正在载入 '+entry.name+' · '+pct+'%');
           });
         }else opening.begin();
+        if(guide)readChapter(entry,guide);
         const ok=await outcome;
         if(intent!==preparing)return false;
         clearTimeout(intent.timer);
@@ -709,6 +801,7 @@ function boot(canvas,caps,startPart) {
         if(bridge){
           bridge.subject=intent.subject;
           bridge.picked=intent.picked;
+          if(intent.reframe)bridge.camera=null;
         }
         preparing=null;
       }
@@ -726,7 +819,9 @@ function boot(canvas,caps,startPart) {
           if(previous.imported||previous.library)localPreviewRoute();
           else{
             query.set('work',previous.id);
-            history.replaceState(null,'','#/gallery?'+query.toString());
+            const cue=tour?.stopFor(previous);
+            history.replaceState(cue?{formaGuide:cue}:null,'','#/gallery?'+query.toString());
+            lastWorkHash=location.hash;
           }
         }else{
           current.entry=null;
@@ -734,6 +829,7 @@ function boot(canvas,caps,startPart) {
             viewer.currentEntry=null;viewer.stats=null;
             if(viewer.modelRoot)viewer.modelRoot.visible=false;
           }
+          closeChapter();
           gallery.showDetail(null,null);
           sidebar.select(null,!!viewer);
           updateMeta({id:'',name:'展品未载入',formatLabel:'—'});
@@ -765,6 +861,7 @@ function boot(canvas,caps,startPart) {
       setProgress(null);
       return false;
     }finally{
+      if(retarget===follow)retarget=null;
       if(!preparing&&!viewer?.pending)sidebar.loading(null);
       if(bridge){
         if(viewer?.currentEntry!==entry)bridge.remove();
@@ -782,7 +879,8 @@ function boot(canvas,caps,startPart) {
       subject=bridge?bridge.subject:focus;
       following=!!subject&&(!guide||(guide===subject&&!bridge?.picked));
     }
-    if((tour||following||viewer.pair) && entry.detail)borrow(entry);
+    const overview=guide==='full'&&chapter?.entry===entry;
+    if((tour||following||viewer.pair||overview) && entry.detail)borrow(entry);
     else {following=false;subject=bridge?.subject||'face';}
     gallery.showSeries(subject,following);
     gallery.showDetail(entry,bridge?.picked?null:bridge?.subject||null);
@@ -795,9 +893,11 @@ function boot(canvas,caps,startPart) {
     updateMeta(entry);
     if(tour)tour.show(entry,opts.visit);
     else if(viewer.pair)inspect(viewer.pair.subject);
-    else if(following&&!bridge?.camera)inspect(subject);
+    else if((following||overview)&&!bridge?.camera)inspect(overview?'full':subject);
+    else if(bridge?.camera&&bridge.fitOnResize)viewer.applyViewAngle(false,s.camera,true);
     else viewer.applyStoredView(s);
-    if(guide&&following&&subject===guide&&!bridge?.picked)toggleGuide(guide);
+    if(overview||(guide&&following&&subject===guide&&!bridge?.picked))toggleGuide(guide);
+    else if(!tour)cancelCue(entry.id);
     // Cached works can mount while the hidden Home link still owns focus.
     // Respect a control the visitor chose during an actual download.
     if(focus&&(document.activeElement===document.body||document.activeElement?.closest('.cur-detail')))
@@ -869,6 +969,7 @@ function boot(canvas,caps,startPart) {
       if (document.body.classList.contains('mode-immersive')) { setImmersive(false); return; }
       if (inspector?.closeComparison()) return;
       if (gallery?.closeSettings()) return;
+      if(chapter&&preparing){select(preparing.id,{restore:true});return;}
       if (endGuide(true,true)) return;
       if (endPair()) return;
       if (!viewer?.cameraLocked && endSeries()) return;
@@ -954,7 +1055,10 @@ function boot(canvas,caps,startPart) {
       previewFromTree=null;
       const want = localChoice || query?.work || (current.entry?.group === 'figurines' || current.entry?.group === 'library' ? current.entry.id : first.id);
       if (resolveEntry(want)) {
-        select(want,{focus:query?.focus,guide:query?.guide});
+        // A shared chapter takes precedence over this tab's reading position.
+        const stop=history.state?.formaGuide;
+        const resume=stop&&stop.work===want&&!localChoice&&!query.focus?stop.part:null;
+        select(want,{focus:query?.focus,guide:query?.guide??resume});
       } else {
         const fallback=current.entry?.group==='figurines'?current.entry:FIGURINES[0];
         select(fallback.id);
@@ -980,6 +1084,7 @@ function boot(canvas,caps,startPart) {
         viewer?.cancelPending();
       });
       sidebar.loading(null);
+      closeChapter();
       endGuide();
       endPair(false);
       endSeries();
@@ -1178,23 +1283,44 @@ function boot(canvas,caps,startPart) {
     if(ok)preparing?.resume(true);
     else recoverPreview(preparing);
   });
-  return {galleryLayer,studioLayer,initialized,requireEngine:opening.begin,get ready(){return ready;}};
+  return {galleryLayer,studioLayer,initialized,takePreview,requireEngine:opening.begin,get ready(){return ready;}};
 }
 
 // Keep the catalogue usable without creating a GPU context or downloading the editor.
 export function start(frame) {
-  const {shell,outlet,nav}=buildV5Shell(frame);
+  const {shell,outlet,nav}=buildV5Shell(frame,IS_SHOWCASE);
   if(!shell.isConnected)document.body.append(shell);
   let lead=frame?.lead;
   const params=new URLSearchParams(location.search);
   const initial=BY_ID.get(params.get('entry')) || FIGURINES[0];
   let layers,home;
-  function noGraphics(){
-    return {failed:true,node:v5State({
-      tone:'warn',title:'当前设备暂时无法显示三维画面',
-      desc:'可先浏览五件作品的图录与说明，或检查 WebGL 2 和硬件加速设置后重试。',
+  function noGraphics(gallery=false){
+    const node=el('div');
+    return {failed:true,node,enter({query}){
+      const entry=gallery&&BY_ID.get(query.work||initial.id);
+      node.replaceChildren(cataloguePlate(entry,query));
+    }};
+  }
+  function cataloguePlate(exhibit,query){
+    const image=exhibit&&catalogueImage(exhibit.id);
+    const node=v5State({
+      tone:'warn',title:image?exhibit.name:'当前设备暂时无法显示三维画面',
+      desc:image?'浏览器暂时无法显示三维画面。可通过图录阅读作品与三处细节。':
+        '可先浏览五件作品的图录与说明，或检查 WebGL 2 和硬件加速设置后重试。',
       actionLabel:'查看五件作品',onAction:()=>navigate('/works'),
-    })};
+    });
+    if(image){
+      node.classList.add('v5-plate');
+      const saved=history.state?.formaGuide;
+      const part=query.guide||query.focus||(saved?.work===exhibit.id&&saved.part);
+      const suffix=['face','side','robe'].includes(part)?'?read='+part:'';
+      const poster=el('img',{src:image,alt:exhibit.name+'全身图录',width:800,height:1000});
+      poster.addEventListener('error',()=>poster.remove());
+      node.querySelector('.v5-state-icon').replaceWith(poster);
+      node.querySelector('.v5-state-title').replaceWith(el('h1',{class:'v5-state-title'},exhibit.name));
+      node.querySelector('button').before(el('a',{class:'v5-btn v5-btn-gold',href:'#/work/'+exhibit.id+suffix},'阅读这件作品 ↗'));
+    }
+    return node;
   }
 
   async function layer(key,query) {
@@ -1202,7 +1328,7 @@ export function start(frame) {
     if(!layers){
       const canvas=$('stage');
       const caps=canvas&&detectCapabilities(canvas);
-      if(!caps?.webgl2)return noGraphics();
+      if(!caps?.webgl2)return noGraphics(key==='galleryLayer');
       const exhibit=key==='galleryLayer'&&BY_ID.get(query.work||initial.id);
       layers=boot(canvas,caps,streamFor(exhibit?.file)?.preview);
     }
@@ -1226,14 +1352,15 @@ export function start(frame) {
 
   registerRoute('/gallery', ({query})=>layer('galleryLayer',query), { title: () => 'FORMA V5 · 数字展厅' });
 
+  // Mount the reading and its return link immediately. The 3D viewer
+  // remains lazy, so a stalled chunk cannot delay the old page's leave().
   registerRoute('/work/:id',
-    async ({ params }) => {
+    ({ params }) => {
       if (BY_ID.get(params.id)?.group === 'demos') {
         navigate('/studio?demo=' + params.id, {replace:true});
         return {node:el('div',{hidden:true})};
       }
-      const {createWorkPage}=await import('./pages/work.js');
-      return createWorkPage({ params, catalog: CATALOG });
+      return createWorkPage({ params, catalog: CATALOG, takePreview:src=>layers?.takePreview(src) });
     },
     { title: (p) => `FORMA V5 · ${BY_ID.get(p?.id)?.name || '作品'}` });
 
@@ -1244,7 +1371,7 @@ export function start(frame) {
   setNotFound(() => v5State({
     tone: 'empty',
     title: '页面不存在',
-    desc: '该地址尚未实装或拼写有误。',
+    desc: '这个链接可能已失效。可从展览首页重新选择作品。',
     actionLabel: '返回首页',
     onAction: () => navigate('/'),
   }));
@@ -1258,7 +1385,10 @@ export function start(frame) {
     return { node: el('div', { hidden: true }) }; // 立即被重定向，节点只是占位
   });
 
-  if(params.has('entry')&&!location.hash)location.replace('#/gallery?work='+encodeURIComponent(initial.id));
+  if(params.has('entry')&&!location.hash){
+    const id=IS_SHOWCASE&&params.get('entry')||initial.id;
+    location.replace('#/gallery?work='+encodeURIComponent(id));
+  }
   onNavigate(({pattern})=>{
     window.__FORMA??={
       version:'3.0.0',v5:{navigate,version:'V5'},ready:Promise.resolve(true),
@@ -1272,5 +1402,11 @@ export function start(frame) {
     syncNavActive(nav,pattern);
     if(pattern!=='/gallery'&&(pattern!=='/studio'||IS_SHOWCASE))document.body.classList.remove('mode-gallery','mode-studio');
   });
-  startRouter({outlet});
+  startRouter({outlet,resolve(path,query){
+    // Use the catalogue's existing missing-work page before mounting
+    // Gallery. A broken public link should not download another sculpture.
+    if(IS_SHOWCASE&&path==='/gallery'&&query.work&&!BY_ID.has(query.work))
+      return '/work/'+encodeURIComponent(query.work);
+    return path;
+  }});
 }

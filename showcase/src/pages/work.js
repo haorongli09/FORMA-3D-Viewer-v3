@@ -1,9 +1,10 @@
 // FORMA V5 — 作品详情页 #/work/:id
 // 公开详情的技术参数来自本页载入的模型，不猜测私人工作区的同名资产。
 import { el } from '../utils/dom.js';
+import { stageContext } from '../core/capabilities.js';
 import { v5State } from '../ui/feedback.js';
 import { LANDMARKS, PARTS } from '../models/landmarks.js';
-import { galleryOrigin, navigate } from '../core/router.js';
+import { readingOrigin, navigate } from '../core/router.js';
 
 import { CULTURE } from '../models/curation.js';
 import { galleryView } from '../models/catalog.js';
@@ -23,7 +24,7 @@ const READINGS={
   'jing-white':['从台下看眉眼','戏台离观众远，演员要借油彩把眉眼画得分明。先看白谱上相接的黑白两色，再靠近看额间的三笔红。'],
 };
 
-export function createWorkPage({ params, catalog = [] } = {}) {
+export function createWorkPage({ params, catalog = [], takePreview } = {}) {
   const id = params?.id || 'sheng';
   const entry = catalog.find((c) => c.id === id);
   if (!entry) return v5State({
@@ -53,7 +54,15 @@ export function createWorkPage({ params, catalog = [] } = {}) {
       el('span',{},'横向拖动旋转，纵向滑动浏览页面。'),
       el('span',{},'聚焦后用方向键微调，Home 复位，空格暂停或继续。')));
   let viewer3d = null,generation=0,preparing;
-  poster.addEventListener('load',()=>{poster.hidden=stage.dataset.state==='ready';});
+  let arrival;
+  function clearArrival(){
+    arrival?.remove();
+    arrival=null;
+  }
+  poster.addEventListener('load',()=>{
+    clearArrival();
+    poster.hidden=stage.dataset.state==='ready';
+  });
   function cancelPreparation(){
     if(!preparing)return;
     const {surface,download,controller}=preparing;
@@ -65,6 +74,7 @@ export function createWorkPage({ params, catalog = [] } = {}) {
   }
   let scrollFrame;
   function releaseViewer(){
+    clearArrival();
     cancelAnimationFrame(scrollFrame);
     generation++;
     cancelPreparation();
@@ -75,31 +85,68 @@ export function createWorkPage({ params, catalog = [] } = {}) {
     rotate.textContent=playing?'暂停旋转':'自动旋转';
     rotate.setAttribute('aria-pressed',String(playing));
   }
+  // Keep the same catalogue plate and the three authored readings on
+  // devices without WebGL. A later retry can restore the normal controls.
+  let notes,retry3d;
+  function readingMode(){
+    status.hidden=true;
+    stage.dataset.state='plate';
+    if(!stream&&poster.getAttribute('src')!==catalogueImage(id))poster.src=catalogueImage(id);
+    if(!notes){
+      notes=el('section',{class:'work-notes','aria-label':'作品细节'},
+        ...PARTS.map((key,index)=>{
+          const point=LANDMARKS[id][key];
+          return el('details',{'data-part':key},el('summary',{},
+            el('span',{},'0'+(index+1)+' · '+point.label),point.title),el('p',{},point.copy));
+        }));
+      infoPanel.querySelector('.work-visits').before(notes);
+      retry3d=el('button',{class:'v5-btn',type:'button',onClick:mountViewer},'重试三维');
+      rotate.before(retry3d);
+      workViewer.querySelector('.work-controls').before(el('p',{class:'work-plate-note',role:'status'},
+        '当前浏览器暂时无法显示三维画面，已切换到图录。'));
+    }
+    node.classList.add('work-plate');
+  }
   function failed(error){
     cancelPreparation();
     viewer3d?.dispose();viewer3d=null;
     stage.dataset.state='error';stage.setAttribute('aria-busy','false');
     poster.hidden=!poster.naturalWidth;status.hidden=false;
     rotate.disabled=true;reset.disabled=true;motionChanged(false);
+    if(error?.message==='webglunavailable'&&reading){
+      readingMode();
+      return;
+    }
     const title=error?.message==='webglcontextlost'?'三维画面已中断':'模型加载失败';
     status.replaceChildren(el('span',{},`${title} · 可重试载入，或返回作品集。`),
       el('button',{class:'v5-btn',type:'button',onClick:mountViewer},'重新加载'));
     techBox.querySelector('.v5-tech-body').textContent='模型尚未载入，暂时无法读取技术参数。';
   }
-  async function mountViewer(){
+  async function mountViewer({paintFirst=false}={}){
     if(viewer3d||preparing)return;
     const ticket=++generation;
     stage.dataset.state='loading';stage.setAttribute('aria-busy','true');
-    poster.hidden=false;status.hidden=false;status.textContent='正在载入三维作品…';
+    poster.hidden=!!arrival;status.hidden=false;status.textContent='正在载入三维作品…';
     rotate.disabled=true;reset.disabled=true;
     techBox.querySelector('.v5-tech-body').textContent='等待模型解析…';
+    // A cold WebGL context can block the main thread. Let the catalogue
+    // and its reading links paint first, and skip work after navigation.
+    if(paintFirst){
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if(ticket!==generation)return;
+    }
     let preparedRoom;
     try{
       // Reuse the capability check as the actual canvas. A device without
       // WebGL keeps the named poster without downloading an unusable model.
       const plane=document.createElement('canvas');
-      const context=plane.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'low-power'});
+      const context=stageContext(plane,false,'low-power');
       if(!context)throw new Error('webglunavailable');
+      if(notes){
+        node.classList.remove('work-plate');
+        notes.remove();retry3d.remove();workViewer.querySelector('.work-plate-note').remove();
+        notes=retry3d=null;
+      }
       const surface={canvas:plane,context},controller=new AbortController();
       const job=preparing={surface,controller};
       preloadEngine();
@@ -121,6 +168,7 @@ export function createWorkPage({ params, catalog = [] } = {}) {
         view:entry.display?galleryView(entry):entry.best,
         onReady:stats=>{
           stage.dataset.state='ready';stage.setAttribute('aria-busy','false');
+          clearArrival();
           poster.hidden=true;status.hidden=true;rotate.disabled=false;reset.disabled=false;
           motionChanged(viewer3d.controls.autoRotate);
           techBox.querySelector('.v5-tech-body').replaceChildren(buildReportStats(stats));
@@ -185,13 +233,29 @@ export function createWorkPage({ params, catalog = [] } = {}) {
     ),
   );
 
-  const restoreOrigin=galleryOrigin(infoPanel,'a[href^="#/gallery?work="]');
+  const restoreOrigin=readingOrigin(node,'a[href^="#/"]');
   return {
     node,
-    enter(){
-      mountViewer();
+    enter({query}={}){
+      if(stream&&!poster.naturalWidth&&!arrival&&!viewer3d){
+        arrival=takePreview?.(stream.still);
+        if(arrival){
+          arrival.querySelector('img').className='v5-work-poster';
+          stage.prepend(arrival);
+        }
+      }
+      // A static deep link needs its open panel before restoring focus.
+      const chapter=query?.read;
+      mountViewer({paintFirst:!notes&&!PARTS.includes(chapter)});
       cancelAnimationFrame(scrollFrame);
       scrollFrame=restoreOrigin();
+      if(!notes||!PARTS.includes(chapter)||scrollFrame!=null)return;
+      const note=notes.querySelector('[data-part="'+chapter+'"]');
+      note.open=true;
+      scrollFrame=requestAnimationFrame(()=>{
+        note.scrollIntoView({block:'center',behavior:'instant'});
+        note.querySelector('summary').focus({preventScroll:true});
+      });
     },
     leave(next){
       const same=next?.path==='/gallery'&&next.query.work===id;

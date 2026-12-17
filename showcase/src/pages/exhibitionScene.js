@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { prepareRoom } from '../lighting/environment.js';
+import { prepareFirstFrame, prepareRoom } from '../lighting/environment.js';
 import { FIGURINES } from '../models/catalog.js';
 import { disposeObject } from '../utils/dispose.js';
 
@@ -58,7 +58,13 @@ export async function createExhibitionScene(renderer, { signal, previewFile } = 
     const group=new THREE.Group();group.add(root);group.position.set(p.x,p.y,p.z);group.rotation.y=-entry.best.yaw+p.angle;
     group.userData.height=p.height;group.userData.id=p.id;figures.set(p.id,group);scene.add(group);
   }
-  function dispose(){disposeObject(scene,{closeImages:true});env?.dispose();key.shadow.map?.dispose();}
+  function dispose(){
+    disposeObject(scene,{closeImages:true});
+    if(env)env.dispose();
+    // A cancelled model can finish after the environment worker.
+    else pendingRoom?.then(texture=>texture?.dispose());
+    key.shadow.map?.dispose();
+  }
   try {
     if (previewFile) {
       const response = await fetch(previewFile, {signal});
@@ -96,6 +102,12 @@ export async function createExhibitionScene(renderer, { signal, previewFile } = 
       const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();
       try {env=pmrem.fromScene(room,.06);scene.environment=env.texture;}
       finally {room.dispose();pmrem.dispose();}
+    }
+    // Keep the poster and navigation usable until the first lit frame.
+    if(previewFile&&signal&&renderer.extensions.has('KHR_parallel_shader_compile')){
+      try{await prepareFirstFrame(renderer,scene,camera,scene,signal);}
+      catch{ /* First render can compile on demand. */ }
+      signal.throwIfAborted();
     }
   } catch (error) { dispose(); throw error; }
   function frame(aspect, detail=null) {

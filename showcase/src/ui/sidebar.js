@@ -99,9 +99,6 @@ function buildStrip(entries, onSelect, deferred) {
   return map;
 }
 
-/**
- * @returns {{ select(id), addImported(entry), cards: Map, strip: Map }}
- */
 export function buildSidebar({ onSelect, deferThumbs=false }) {
   // On constrained connections keep the named, interactive glyphs until the first
   // request settles. The original five PNGs must not compete with its geometry.

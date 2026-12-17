@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h}from"./part-E45URKGB.js";import"./part-4K7E7W3O.js";import"./part-JWRVVC6G.js";import{j as i}from"./part-KLMBD5U5.js";import"./part-7FL56VZP.js";import"./part-PEVAVXEP.js";export{c as MAX_FILE_BYTES,d as MAX_VERTICES,i as fetchWithProgress,h as loadFBX,f as loadGLTF,a as loadLocalModel,g as loadOBJ,e as preflightGLB,b as releaseLocalModel};

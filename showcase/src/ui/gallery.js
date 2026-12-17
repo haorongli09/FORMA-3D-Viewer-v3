@@ -228,9 +228,11 @@ export function buildGalleryMode({ canvas, getViewer, capture, resetView, inspec
     if(canvas.getBoundingClientRect().top < (header?.getBoundingClientRect().bottom??0))
       window.scrollTo({top:0,behavior:'instant'});
   }
-  strip.addEventListener('click',e=>{
-    if(e.target.closest('.asset'))revealStage();
-  });
+  // Reading further down a phone can leave the next detail behind the
+  // fixed header. Only an explicit choice should move the viewport.
+  workspace.addEventListener('click',e=>{
+    if(e.target.closest('.gl-selection .asset,#glStops button,#glRelated,.gl-pin'))revealStage();
+  },true);
   const footer=el('div',{class:'gl-stage-controls'},el('div',{class:'gl-stage-head'},caption,actions),selectionNav,strip);
   let navigationId;
   for(const [button,delta] of [[previous,-1],[next,1]])button.addEventListener('click',()=>{

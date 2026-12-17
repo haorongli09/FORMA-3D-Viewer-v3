@@ -1,5 +1,6 @@
 import { el } from '../utils/dom.js';
 import { IS_SHOWCASE } from '../runtime.js';
+import { readingOrigin } from '../core/router.js';
 
 // Dedicated catalogue renders: original models and textures, unchanged.
 const SERIES = [
@@ -36,10 +37,17 @@ export function createCollectionPage({ catalog = [] } = {}) {
     el('p', { class: 'cat-intro' }, '以五件琼剧角色手办为线索，', el('br'), '呈现戏曲人物的冠饰、脸谱与服饰之美。'));
   const studio = el('section', { class: 'cat-studio', 'aria-labelledby': 'catStudioTitle' },
     el('div', { class: 'cat-studio-copy' },
-      el('h2', { id: 'catStudioTitle' }, '从数字展陈，到三维创作'),
-      el('p', {}, '在 AI Studio 中探索资产分析、材质编辑、版本比较与导出。')),
-    el('a', { class: 'cat-studio-link', href: '#/studio' }, IS_SHOWCASE ? '了解 AI Studio' : '探索 AI Studio', el('span', { 'aria-hidden': 'true' }, '→')));
-  return { node: el('div', { class: 'v5-collection cat-page' },
+      el('h2', { id: 'catStudioTitle' }, IS_SHOWCASE?'红谱的光泽':'从数字展陈，到三维创作'),
+      el('p', {}, IS_SHOWCASE?'对照红谱的两种材质效果，查看本地 AI Studio 的调校实录。':'在 AI Studio 中探索资产分析、材质编辑、版本比较与导出。')),
+    el('a', { class: 'cat-studio-link', href: '#/studio' }, IS_SHOWCASE ? '查看实录' : '探索 AI Studio', el('span', { 'aria-hidden': 'true' }, '→')));
+  const node=el('div', { class: 'v5-collection cat-page' },
     el('div', { class: 'cat-container' }, heading,
-      el('section', { class: 'cat-grid', id: 'collection', 'aria-label': '五件琼剧作品图录' }, ...cards), studio)) };
+      el('section', { class: 'cat-grid', id: 'collection', 'aria-label': '五件琼剧作品图录' }, ...cards), studio));
+  const restoreOrigin=readingOrigin(node,'.cat-work, .cat-studio-link');
+  let frame;
+  return {
+    node,
+    enter(){cancelAnimationFrame(frame);frame=restoreOrigin();},
+    leave(){cancelAnimationFrame(frame);},
+  };
 }

@@ -8,6 +8,7 @@
 const routes = new Map();
 const mounted = new Map();   // cacheKey -> { node, instance, pattern, params }
 let outlet = null;
+let resolvePath;
 let notFoundFactory = null;
 let currentKey = null;
 let currentHash = null;
@@ -26,7 +27,7 @@ function parseHash() {
     history.replaceState(null, '', '#/works' + (search ? '?' + search : ''));
     return { path: '/works', query };
   }
-  return { path, query };
+  return { path:resolvePath?.(path,query)??path, query };
 }
 
 function match(pattern, path) {
@@ -51,18 +52,22 @@ export function registerRoute(pattern, factory, meta = {}) {
 
 export function setNotFound(factory) { notFoundFactory = factory; }
 
-// Browser Back should return to the link that opened the exhibit. Store
-// only the public link and reading position on the originating history entry.
-export function galleryOrigin(container,selector){
+// Remember only public in-page links and reading position on the originating
+// entry. The introduction and the index can link to the same destination.
+export function readingOrigin(container,selector){
   container.addEventListener('click',event=>{
     const link=event.target.closest(selector);
     if(!link||event.button!==0||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    const detail={hash:link.hash,offset:scrollY,width:innerWidth,height:innerHeight};
+    const index=[...container.querySelectorAll(selector)].indexOf(link);
+    const detail={hash:link.hash,index,offset:scrollY,width:innerWidth,height:innerHeight};
     history.replaceState({...history.state,formaDetail:detail},'');
   });
   return ()=>{
     const prior=history.state?.formaDetail;
-    const link=prior&&[...container.querySelectorAll(selector)].find(a=>a.hash===prior.hash);
+    if(!prior)return;
+    const links=[...container.querySelectorAll(selector)];
+    const saved=links[prior.index];
+    const link=saved?.hash===prior.hash?saved:links.find(a=>a.hash===prior.hash);
     if(!link)return;
     return requestAnimationFrame(()=>{
       if(!link.getClientRects().length)return;
@@ -159,7 +164,7 @@ async function render() {
 
   document.title = entry?.meta?.title
     ? entry.meta.title(params)
-    : 'FORMA V5 — Ultimate AI 3D Creation Platform';
+    : '页面不存在 · 琼剧五相 · FORMA 数字展览';
 
   for (const fn of listeners) fn({ pattern, params, path });
   // A different page starts at its heading, not at the previous page's footer.
@@ -167,8 +172,9 @@ async function render() {
   if(changed&&!keepPosition)window.scrollTo({top:0,left:0,behavior:'instant'});
 }
 
-export function startRouter({ outlet: outletEl }) {
+export function startRouter({ outlet: outletEl, resolve }) {
   outlet = outletEl;
+  resolvePath = resolve;
   window.addEventListener('hashchange', render);
   if (!location.hash) location.replace('#/');
   else render();

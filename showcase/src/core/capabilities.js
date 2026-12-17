@@ -1,10 +1,15 @@
 // Device tier detection. Everything expensive keys off this object so a phone
 // never asks for the same GPU budget as a workstation.
 // Reuse the renderer's own canvas and pixel format, including at direct entry.
-export function stageContext(canvas,testMode) {
-  return canvas.getContext('webgl2',{
-    alpha:true,antialias:!testMode,stencil:false,preserveDrawingBuffer:testMode,powerPreference:'high-performance'
-  });
+export function stageContext(canvas,testMode,powerPreference='high-performance') {
+  try{
+    return canvas.getContext('webgl2',{
+      alpha:true,antialias:!testMode,stencil:false,preserveDrawingBuffer:testMode,powerPreference
+    });
+  }catch{
+    // A blocked context can throw before the browser returns a null result.
+    return null;
+  }
 }
 
 export function detectCapabilities(stage) {

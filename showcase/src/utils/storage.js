@@ -3,12 +3,10 @@
 let warned = false;
 
 function probe() {
-  try {
-    const k = '__forma_probe__';
-    localStorage.setItem(k, '1');
-    localStorage.removeItem(k);
-    return true;
-  } catch { return false; }
+  // The public viewer shares its origin with the portfolio. Never create
+  // or erase a probe key. A full store may still contain a valid camera.
+  try { return typeof localStorage!=='undefined' && localStorage!==null; }
+  catch { return false; }
 }
 
 const AVAILABLE = probe();

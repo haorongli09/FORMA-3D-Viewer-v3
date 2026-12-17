@@ -13,7 +13,8 @@ export const NAV_ITEMS = [
   { to: '/studio', label: 'AI Studio', match: '/studio' },
 ];
 
-export function navigationFrame(){
+const studioReport='Studio 实录';
+export function navigationFrame(showcase=false){
   // ---- 顶栏 ----
   installBrandIcon();
   const brand = createBrand({href:'#/'});
@@ -25,7 +26,7 @@ export function navigationFrame(){
       href: '#' + item.to,
       'data-match': item.match,
       onclick: () => setMenu(false),
-    }, item.label));
+    }, showcase&&item.to==='/studio'?studioReport:item.label));
   }
 
   const toggle = el('button', {
@@ -86,14 +87,15 @@ export function navigationFrame(){
   return {shell:el('div',{class:'v5-shell'},topbar,outlet),outlet,nav,topbar};
 }
 
-export function buildV5Shell(initial) {
-  const {shell,topbar,outlet,nav}=initial||navigationFrame();
+export function buildV5Shell(initial,showcase=false) {
+  const {shell,topbar,outlet,nav}=initial||navigationFrame(showcase);
   // ---- 页脚 ----
   const footer = el('footer', { class: 'v5-footer' },
     el('div', { class: 'v5-footer-grid' },
       el('div', { class: 'v5-footer-brand' },
         createBrand(),
         el('p', { class: 'v5-footer-tag' },
+          showcase?'在 FORMA 数字展厅，转动五件琼剧手办，细看生、旦、净的冠饰、脸谱与衣纹。':
           'FORMA 是一个面向数字文化遗产的三维创作平台：以琼剧手办为对象，贯通展示、分析、修复、优化与导出的完整资产生产链路。'),
       ),
       el('div', { class: 'v5-footer-cols' },
@@ -103,8 +105,8 @@ export function buildV5Shell(initial) {
           el('a', { href: '#/works' }, '五件作品'),
         ),
         el('div', { class: 'v5-footer-col' },
-          el('h4', {}, '工具'),
-          el('a', { href: '#/studio' }, 'AI Studio'),
+          el('h4', {}, showcase?'创作':'工具'),
+          el('a', { href: '#/studio' }, showcase?studioReport:'AI Studio'),
         ),
         createContactBlock(),
         createBrandPresentation(),
@@ -112,7 +114,9 @@ export function buildV5Shell(initial) {
     ),
     el('div', { class: 'v5-footer-legal' },
       el('span', {}, '模型与贴图版权归原作者所有'),
-      el('span', { class: 'v5-footer-scope' }, '观展功能无需后端；分析 / 处理 / AI / 导出需本地完整版'),
+      el('span', { class: 'v5-footer-scope' },showcase?
+        '网站可观展、保存画面和查看实录。编辑模型与 AI 处理需本地完整版。':
+        '观展功能无需后端；分析 / 处理 / AI / 导出需本地完整版'),
     ),
   );
 

@@ -1,5 +1,5 @@
 import { el } from '../utils/dom.js';
-import { galleryOrigin } from '../core/router.js';
+import { readingOrigin } from '../core/router.js';
 import { navigationFrame, syncNavActive } from '../ui/shell.js';
 import { loadingPhoto } from '../ui/feedback.js';
 
@@ -13,33 +13,57 @@ const INDEX=[['sheng','生','SHENG'],['dan','旦','DAN'],['jing-red','净 · 红
 // The optimized entry can be used before the application module graph
 // arrives. Pass the actual nodes and listeners to the router exactly once.
 export function openHome(hint){
-  const entry=new URLSearchParams(location.search).has('entry');
-  const home=()=>!entry&&location.hash==='#/';
-  if(!location.hash&&!entry)
+  const home=()=>location.hash==='#/';
+  if(!location.hash&&!new URLSearchParams(location.search).has('entry'))
     history.replaceState(history.state,'','#/');
   const status=document.getElementById('bootStatus');
-  const frame=home()?navigationFrame():null;
-  const lead=frame&&buildIntroduction();
-  if(frame){
-    lead.node.classList.add('v5-layer');
-    frame.outlet.append(lead.node);
-    syncNavActive(frame.nav,'/');
-    document.body.append(frame.shell);
+  let frame,lead,timer,actions;
+  // A stalled application import can still resolve. Let the visitor stay,
+  // reload or open the exhibition introduction without discarding it.
+  function offer(){
+    if(status.hidden||actions)return;
+    actions=el('div',{class:'boot-choices'},
+      el('a',{class:'v5-btn',href:'#/'},'展览首页'),
+      el('button',{class:'v5-btn',type:'button',onClick:()=>location.reload()},'重新加载'));
+    status.append(actions);
   }
-  const changed=()=>{
-    const active=!!lead&&home();
-    if(lead)lead.node.hidden=!active;
+  function clear(){
+    clearTimeout(timer);
+    actions?.remove();
+    actions=null;
+  }
+  function changed(){
+    clear();
+    const active=home();
+    if(active&&!lead){
+      frame=navigationFrame(true);
+      lead=buildIntroduction();
+      lead.node.classList.add('v5-layer');
+      frame.outlet.append(lead.node);
+      syncNavActive(frame.nav,'/');
+      document.body.append(frame.shell);
+    }
+    if(lead){
+      lead.node.hidden=!active;
+      frame.shell.inert=!active;
+    }
     status.hidden=active;
     if(active)return;
     const item=hint();
     if(item)status.replaceChildren(loadingPhoto(item.still,item.avif),'正在载入 '+item.title+'…');
     else status.textContent='FORMA · 正在载入展览…';
-  };
+    if(navigator.onLine===false)offer();
+    else timer=setTimeout(offer,15000);
+  }
   changed();
   window.addEventListener('hashchange',changed);
+  window.addEventListener('offline',offer);
   return ()=>{
+    clear();
     window.removeEventListener('hashchange',changed);
+    window.removeEventListener('offline',offer);
     if(!lead)return;
+    frame.shell.inert=false;
     if(home()){
       lead.node.hidden=false;
       frame.lead=lead;
@@ -51,17 +75,21 @@ export function openHome(hint){
   };
 }
 
-function buildIntroduction(){
+function buildIntroduction(deferPoster=false){
   const compact=matchMedia('(max-width:520px), (max-height:520px) and (orientation:landscape)').matches;
   const image=el('img',{class:'cur-poster',alt:'',width:1800,height:1400,fetchpriority:'high'});
-  let poster=image;
-  if(compact){
-    // Attach the preferred source before assigning src to avoid a second download.
-    const avif=el('source',{type:'image/avif',srcset:'./assets/curatorial-home/ensemble-mobile.avif'});
-    poster=el('picture',{},avif,image);
-    image.addEventListener('error',()=>avif.remove(),{once:true});
-    image.src='./assets/curatorial-home/ensemble-mobile.webp';
-  }else image.src='./assets/curatorial-home/ensemble.webp';
+  const avif=compact&&el('source',{type:'image/avif'});
+  const poster=compact?el('picture',{},avif,image):image;
+  function loadPoster(){
+    if(image.hasAttribute('src'))return;
+    if(avif){
+      // Attach the preferred source before assigning src to avoid a second download.
+      image.addEventListener('error',()=>avif.remove(),{once:true});
+      avif.srcset='./assets/curatorial-home/ensemble-mobile.avif';
+      image.src='./assets/curatorial-home/ensemble-mobile.webp';
+    }else image.src='./assets/curatorial-home/ensemble.webp';
+  }
+  if(!deferPoster)loadPoster();
   const stage=el('div',{class:'cur-stage',role:'img','aria-label':'五件真实琼剧手办在阶梯式展览空间中错位陈列：旦角、生角、净角红谱、黄谱与白谱'},
     poster);
   const hero=el('section',{class:'cur-hero','aria-labelledby':'curTitle'},stage,
@@ -82,8 +110,18 @@ function buildIntroduction(){
   const reveal=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('is-seen');reveal.unobserve(entry.target);}},{threshold:.08});
   reveal.observe(prologue);
   stage.dataset.modelState='poster';
-  node.addEventListener('click',event=>{const link=event.target.closest('[data-scroll]');if(!link)return;event.preventDefault();prologue.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});prologue.focus({preventScroll:true});});
-  return {node,stage,reveal,reduced};
+  function openPrologue(behavior){
+    prologue.scrollIntoView({behavior,block:'start'});
+    prologue.focus({preventScroll:true});
+  }
+  node.addEventListener('click',event=>{
+    if(!event.target.closest('[data-scroll]')||event.defaultPrevented||event.button!==0||
+        event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+    event.preventDefault();
+    openPrologue(reduced.matches?'instant':'smooth');
+  });
+  const restoreOrigin=readingOrigin(node,'a[href^="#/"]:not([data-scroll])');
+  return {node,stage,reveal,reduced,openPrologue,restoreOrigin,loadPoster};
 }
 
 export function createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage}){
@@ -101,7 +139,9 @@ export function createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage}){
       deferred.unobserve(target);
     }
   },{rootMargin:'240px'}):null;
-  const {node,stage,reveal,reduced}=lead||buildIntroduction();
+  const chapter=new URLSearchParams(location.hash.split('?')[1]).get('section');
+  const {node,stage,reveal,reduced,openPrologue,restoreOrigin,loadPoster}=
+    lead||buildIntroduction(chapter==='prologue'||chapter==='contact');
   const details=el('section',{class:'cur-details cur-wrap','aria-labelledby':'curDetailsTitle'},
     el('div',{class:'cur-detail-heading cur-reveal'},el('p',{class:'cur-section-no'},'细部观看'),el('h2',{id:'curDetailsTitle'},'移近一点。',el('br'),el('em',{},'再看见多一点。')),el('p',{},'三个观察切面，',el('br'),'从局部进入角色。')),
     el('div',{class:'cur-detail-grid'},...DETAILS.map(d=>el('a',{class:'cur-detail cur-reveal',
@@ -115,13 +155,23 @@ export function createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage}){
     el('div',{class:'cur-index-heading'},el('h2',{},'五相导览'),el('a',{class:'cur-text-link',href:'#/works'},'完整作品索引 ↗')),
     el('div',{class:'cur-index-list'},...INDEX.map(([id,name,en],i)=>el('a',{href:`#/gallery?work=${id}`},el('span',{class:'cur-index-number'},String(i+1).padStart(2,'0')),el('span',{class:'cur-index-name'},name),el('span',{class:'cur-index-en'},en),el('span',{'aria-hidden':'true'},'↗')))));
   const studio=el('section',{class:'cur-studio cur-wrap cur-reveal','aria-labelledby':'curStudioTitle'},
-    el('div',{class:'cur-studio-copy'},el('p',{class:'cur-section-no'},'创作延伸 · AI STUDIO'),el('h2',{id:'curStudioTitle'},'观看之后，',el('br'),'继续创作。'),
-      el('p',{},'从观察三维作品，到分析、编辑与处理资产。保留原始版本，比较每一次变化，再导出你的结果。'),el('a',{class:'cur-primary',href:'#/studio'},IS_SHOWCASE?'了解创作工作流':'进入 AI Studio',el('span',{'aria-hidden':'true'},'↗'))),
+    el('div',{class:'cur-studio-copy'},el('p',{class:'cur-section-no'},'创作延伸 · AI STUDIO'),el('h2',{id:'curStudioTitle'},IS_SHOWCASE?'一张红谱，':'观看之后，',el('br'),IS_SHOWCASE?'两种光泽。':'继续创作。'),
+      el('p',{},IS_SHOWCASE?'在本地工作区调整材质粗糙度，红谱眼周和冠珠上的反光也随之变化。打开对照图，拖动分界线细看。':'从观察三维作品，到分析、编辑与处理资产。保留原始版本，比较每一次变化，再导出你的结果。'),
+      el('a',{class:'cur-primary',href:'#/studio'},IS_SHOWCASE?'查看材质对照':'进入 AI Studio',el('span',{'aria-hidden':'true'},'↗'))),
     el('figure',{class:'cur-studio-image'},el('img',{[deferred?'data-src':'src']:'./assets/curatorial-home/studio.webp',alt:'FORMA 本地 AI Studio 实际工作区：三维视口、专业参数与处理 Dock',width:1400,height:900,loading:'lazy',decoding:'async'}),el('figcaption',{},'本地 AI Studio 工作区')));
   node.append(details,index,studio);
   const connection=navigator.connection;
   let active=false, hero3d, generation=0, section, scrollFrame;
-  let motionDelay;
+  let motionDelay, onstage=false;
+  // Defer the renderer itself when the page opens on a lower section.
+  // Touching the viewport boundary can count as intersecting at zero area.
+  const stageObserver=new IntersectionObserver(entries=>{
+    const last=entries[entries.length-1];
+    const visible=last.isIntersecting&&last.intersectionRatio>=.03;
+    if(visible)loadPoster();
+    if(visible!==onstage){onstage=visible;updateHero();}
+  },{threshold:.03});
+  stageObserver.observe(stage);
   async function updateHero(settled=false){
     clearTimeout(motionDelay);
     const ticket=++generation;
@@ -132,6 +182,11 @@ export function createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage}){
       hero3d?.stop();
       return;
     }
+    if(!onstage||document.hidden){
+      hero3d?.suspend(document.hidden);
+      return;
+    }
+    if(hero3d)return hero3d.start();
     // A cached landing can still report 4G after a handover. Give the
     // existing poster and the entrance first use of the connection. A
     // visitor who stays still gets the original animation.
@@ -142,13 +197,14 @@ export function createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage}){
     try {
       const {createHero3D}=await import('./home3d.js');
       if(generation!==ticket)return;
-      hero3d??=createHero3D({container:stage});
+      hero3d=createHero3D({container:stage});
       hero3d.start();
     } catch { stage.dataset.modelState='poster'; }
   }
   // Embedded browsers may expose a connection snapshot without change events.
   const preferences=[small,touch,reduced,connection].filter(source=>
     typeof source?.addEventListener==='function'&&typeof source.removeEventListener==='function');
+  document.addEventListener('visibilitychange',updateHero);
   for(const source of preferences)source.addEventListener('change',updateHero);
   function leave(){
     active=false;cancelAnimationFrame(scrollFrame);updateHero();
@@ -161,7 +217,6 @@ export function createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage}){
     }
   }
   for(const section of node.querySelectorAll('.cur-reveal:not(#curPrologue)'))reveal.observe(section);
-  const restoreOrigin=galleryOrigin(details,'.cur-detail');
   return {node,leave,keepPosition:!!lead,
     enter({query}={}){
       // A change from a chapter URL to #/ reuses the same router layer.
@@ -175,7 +230,7 @@ export function createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage}){
       if(opening) window.scrollTo({top:0,left:0,behavior:'instant'});
       scrollFrame=restoreOrigin();
       if(scrollFrame!=null)return;
-      if(section==='prologue') scrollFrame=requestAnimationFrame(()=>prologue.scrollIntoView({block:'start'}));
+      if(section==='prologue') scrollFrame=requestAnimationFrame(()=>openPrologue('instant'));
       if(section==='contact') scrollFrame=requestAnimationFrame(()=>{
         const contact=document.getElementById('contactBlock');
         if(contact){contact.open=true;contact.scrollIntoView({block:'center'});}
@@ -183,6 +238,8 @@ export function createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage}){
     },
     unmount(){
       leave();hero3d?.dispose();reveal.disconnect();deferred?.disconnect();
+      stageObserver.disconnect();
+      document.removeEventListener('visibilitychange',updateHero);
       for(const source of preferences)source.removeEventListener('change',updateHero);
     },
   };
