@@ -202,7 +202,7 @@ export function buildSidebar({ onSelect, deferThumbs=false }) {
       const head = el('button', { class: 'group-head', type: 'button', id: 'groupLibraryHead', 'aria-expanded': 'true' });
       head.innerHTML = '<svg class="group-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1 L8 5 L2 9 Z"/></svg><span class="group-title">资产库</span><span class="group-count">0</span>';
       const list = el('div', { class: 'asset-list', id: 'groupLibrary', role: 'list' });
-      const note = el('p', { class: 'group-note' }, 'Library — 经 FORMA 管线处理并发布的可交付资产。');
+      const note = el('p', { class: 'group-note' }, '已加入本地展厅的版本，仅保存在本机。');
       section.append(head, list, note);
       const imported = document.querySelector('.group[data-group="imported"]') || $('groupDemos').closest('.group');
       imported.after(section);

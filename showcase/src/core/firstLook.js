@@ -39,9 +39,13 @@ uniform float finish;
 in vec3 N,V;
 in vec2 coord;
 out vec4 frag;
+uniform vec3 shade;
+// response = dielectric F0, environment specular scale, direct specular scale.
+vec3 illuminate(vec3 n,vec3 v,vec3 base,float rough,vec3 response,float hemi);
 vec3 gallery(){
   float d=length(coord-vec2(.5,.54))/.62;
-  vec3 col=mix(vec3(82.,80.,81.),vec3(14.,16.,20.),min(d,1.));
+  vec3 col=mix(vec3(82.,80.,81.),vec3(38.,38.,41.),min(d/.66,1.));
+  col=mix(col,vec3(14.,16.,20.),clamp((d-.66)/.34,0.,1.));
   float glow=clamp(1.-length((coord-vec2(.5,.20))/vec2(.54,.211)),0.,1.);
   col=mix(col,mix(vec3(98.,87.,81.),vec3(158.,131.,101.),glow),.43*glow);
   vec3 ray=axes*vec3((coord*2.-1.)*lens,-1.);
@@ -62,13 +66,14 @@ vec3 gallery(){
     col=mix(col,vec3(6.,5.,7.),cover.y);
     col=mix(col,vec3(23.,22.,25.)*(.76+1.22*key),cover.x);
     if(r<.994+aa){
-      // Approximate the broad studio panel and the exhibit's rim light
-      // in reflection space until the full PMREM is available.
-      vec3 reflection=normalize(vec3(ray.x,-ray.y,ray.z));
-      float panel=smoothstep(.02,.50,reflection.z);
-      float rim=pow(max(0.,dot(reflection,rimLight.xyz)),12.)*rimLight.w;
-      vec3 satin=vec3(45.,45.,50.)+17.*panel+vec3(18.,20.,22.)*rim;
-      vec3 top=mix(vec3(9.,9.,11.),satin,smoothstep(.04,.49,r));
+      // The satin top is the same 0x202024 tier as Stage.dais. Use the
+      // actual three lights and grazing reflection at each visible pixel.
+      vec3 top=255.*illuminate(vec3(0.,1.,0.),normalize(-ray),
+        vec3(.011845,.011845,.01446),.565,vec3(.0354,.94,.925),shade.x*.31831);
+      float edge=1.-smoothstep(.14,.975,r);
+      float occlusion=1.-smoothstep(-.32,.25,dot(p,keyLight.xz));
+      float contact=pow(max(0.,1.-length(p/vec2(.775,1.35))),2.4);
+      top*=(1.-shade.z*contact)*(1.-shade.y*edge*occlusion);
       col=mix(col,top,1.-smoothstep(.994-aa,.994+aa,r));
     }
   }
@@ -88,20 +93,16 @@ float satinRoom(vec3 r,float rough){
   return .45+dot(r,vec3(.084,-.08,.079))+w*(
     dot(exp((a-1.)*w),vec3(.58,.204,.102))+dot(exp((b-1.)*w),vec3(.09,.09,.128)));
 }
-vec3 lamp(vec3 n,vec3 v,vec4 light,vec3 base,float nv,float a){
+vec3 lamp(vec3 n,vec3 v,vec4 light,vec3 base,float nv,float a,vec3 response){
   vec3 h=normalize(light.xyz+v);
   float nl=max(0.,dot(n,light.xyz)),nh=max(0.,dot(n,h)),vh=max(0.,dot(v,h));
   float t=nh*nh*(a-1.)+1.;
   float vis=.5/max(1e-6,nl*sqrt(a+(1.-a)*nv*nv)+nv*sqrt(a+(1.-a)*nl*nl));
-  float F=.04+.96*exp2((-5.555*vh-6.983)*vh);
-  return ((1.-F)*base+F*vis*a/(t*t))*nl*light.w*.31831;
+  float F=response.x+(1.-response.x)*exp2((-5.555*vh-6.983)*vh);
+  return ((1.-F)*base+F*vis*a/(t*t)*response.z)*nl*light.w*.31831;
 }
-void main(){
-  if(room){frag=vec4(gallery()/255.,1.);return;}
-  vec3 n=normalize(N),v=normalize(V);
-  vec3 base=texture(pigment,coord).rgb;
-  vec3 rate=max(abs(dFdx(n)),abs(dFdy(n)));
-  float rough=min(1.,finish+max(rate.x,max(rate.y,rate.z))),a=rough*rough*rough*rough;
+vec3 illuminate(vec3 n,vec3 v,vec3 base,float rough,vec3 response,float hemi){
+  float a=rough*rough*rough*rough;
   float nv=clamp(dot(n,v),0.,1.);
   vec3 refl=normalize(mix(reflect(-v,n),n,a));
   // Fit of r186's dielectric DFG response over roughness [.46, 1].
@@ -110,10 +111,10 @@ void main(){
     h*h*f*f*f*f*(.315+.55*h*f);
   float diffuse=diffuseRoom(n);
   vec3 sky=mix(vec3(.006,.007,.010),vec3(.738,.807,.871),n.y*.5+.5);
-  vec3 col=base*sky*.0573+.62*((1.-gain)*base*diffuse+gain*satinRoom(refl,rough));
-  col+=vec3(1.,.913,.823)*lamp(n,v,keyLight,base,nv,a);
-  col+=vec3(.888,.784,.617)*lamp(n,v,fillLight,base,nv,a);
-  col+=vec3(.638,.784,1.)*lamp(n,v,rimLight,base,nv,a);
+  vec3 col=base*sky*hemi+.62*((1.-gain)*base*diffuse+gain*satinRoom(refl,rough)*response.y);
+  col+=vec3(1.,.913,.823)*lamp(n,v,keyLight,base,nv,a,response);
+  col+=vec3(.888,.784,.617)*lamp(n,v,fillLight,base,nv,a,response);
+  col+=vec3(.638,.784,1.)*lamp(n,v,rimLight,base,nv,a,response);
   float low=min(col.r,min(col.g,col.b));
   col-=low<.08?low-6.25*low*low:.04;
   float peak=max(col.r,max(col.g,col.b));
@@ -121,7 +122,15 @@ void main(){
     float limit=1.-.0576/(peak-.52);
     col=mix(col*(limit/peak),vec3(limit),1.-1./(1.+.15*(peak-limit)));
   }
-  frag=vec4(mix(12.92*col,1.055*pow(max(col,vec3(0.)),vec3(.416667))-.055,step(.0031308,col)),1.);
+  return mix(12.92*col,1.055*pow(max(col,vec3(0.)),vec3(.416667))-.055,step(.0031308,col));
+}
+void main(){
+  if(room){frag=vec4(gallery()/255.,1.);return;}
+  vec3 n=normalize(N),v=normalize(V);
+  vec3 base=texture(pigment,coord).rgb;
+  vec3 rate=max(abs(dFdx(n)),abs(dFdy(n)));
+  float rough=min(1.,finish+max(rate.x,max(rate.y,rate.z)));
+  frag=vec4(illuminate(n,v,base,rough,vec3(.04,1.,1.),.0573),1.);
 }`;
 
 function prepare(gl,cleanup){
@@ -197,6 +206,7 @@ function surface(gl,entry,{glb,image},cleanup,prepared,openingPart){
   const loc=k=>gl.getUniformLocation(program,k);
   const ox=-(max[0]+min[0])*scale/2-px,oy=-min[1]*scale,oz=-(max[2]+min[2])*scale/2-pz;
   gl.uniform4f(loc('norm'),ox,oy,oz,scale);
+  gl.uniform3fv(loc('shade'),profile.shade);
   gl.uniform1f(loc('radius'),profile.base);gl.uniform1f(loc('finish'),profile.finish);
   for(const k of ['key','fill','rim']){
     const [az,el,power]=profile[k],a=az*Math.PI/180,e=el*Math.PI/180;
@@ -412,6 +422,31 @@ export function prepareLook(canvas,caps,entry,initial,signal,saved,remember){
     get closed(){return closed;},
     get camera(){return axes?{...pose}:null;},
     get active(){return !!axes&&!closed;},
+    // Synchronous only. Loan the existing context for shader compilation,
+    // never a render or a resize. Resume this exact image before yielding.
+    prepareRenderer(compile){
+      if(!this.active||gl.isContextLost())return;
+      gl.bindVertexArray(null);
+      gl.bindBuffer(gl.ARRAY_BUFFER,null);
+      gl.bindTexture(gl.TEXTURE_2D,null);
+      gl.useProgram(null);
+      try{return compile();}
+      finally{
+        if(!gl.isContextLost()){
+          const {program:shader,array,map}=program;
+          gl.useProgram(shader);
+          gl.bindVertexArray(array);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D,map);
+          gl.disable(gl.BLEND);
+          gl.disable(gl.SCISSOR_TEST);
+          gl.frontFace(gl.CCW);
+          gl.cullFace(gl.BACK);
+          gl.depthMask(true);
+          gl.depthFunc(gl.LESS);
+        }
+      }
+    },
     pick(clientX,clientY){
       if(!this.active||gl.isContextLost())return;
       const b=canvas.getBoundingClientRect();

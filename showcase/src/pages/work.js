@@ -2,14 +2,26 @@
 // 公开详情的技术参数来自本页载入的模型，不猜测私人工作区的同名资产。
 import { el } from '../utils/dom.js';
 import { v5State } from '../ui/feedback.js';
-import { navigate } from '../core/router.js';
+import { LANDMARKS, PARTS } from '../models/landmarks.js';
+import { galleryOrigin, navigate } from '../core/router.js';
 
 import { CULTURE } from '../models/curation.js';
+import { galleryView } from '../models/catalog.js';
 import { streamFor, requestRoomData, preloadEngine } from '../runtime.js';
-import { prepareDownload } from '../loaders/registry.js';
+import { leaveExhibit, prepareDownload } from '../loaders/registry.js';
 import { catalogueImage } from './collection.js';
 
 const FIGURINE_IDS = ['sheng', 'dan', 'jing-red', 'jing-yellow', 'jing-white'];
+
+// Stage context is distinct from the marks observed on each sculpture.
+// Sources and attribution limits are in docs/QUALITY-SOURCES.md.
+const READINGS={
+  sheng:['一顶乌纱','琼剧生行中，扮演年轻官员的有官生，扮演布衣文生的有巾生。演员还没开口，头上的装束便能提示身份。'],
+  dan:['画眉的分寸','在琼剧的妆台前，眉峰的位置、眉线的粗细都能改变神情。沿着这串白珠往下看，眉梢怎样藏进了红妆里？'],
+  'jing-red':['花脸怎样开脸','琼剧的净行俗称花脸。传统的“开脸”常用生油调和颜料，在脸上勾画。细看手办上挑的眼梢，黑色眼窝和红底之间还隔着一圈白边。'],
+  'jing-yellow':['髯口传神','戏台上，须髯的一丝轻颤也能传出人物的神情。转到侧面，看这把黑髯怎样从脸颊垂下，在袍面前留出空隙。'],
+  'jing-white':['从台下看眉眼','戏台离观众远，演员要借油彩把眉眼画得分明。先看白谱上相接的黑白两色，再靠近看额间的三笔红。'],
+};
 
 export function createWorkPage({ params, catalog = [] } = {}) {
   const id = params?.id || 'sheng';
@@ -21,6 +33,7 @@ export function createWorkPage({ params, catalog = [] } = {}) {
     onAction: () => navigate('/works'),
   });
   const culture = CULTURE[id] || { role: entry.name, line: '', desc: '此展品的谱式说明待补充。' };
+  const reading=READINGS[id];
   const idx = FIGURINE_IDS.indexOf(id);
   const prevId = FIGURINE_IDS[(idx - 1 + FIGURINE_IDS.length) % FIGURINE_IDS.length];
   const nextId = FIGURINE_IDS[(idx + 1) % FIGURINE_IDS.length];
@@ -35,7 +48,10 @@ export function createWorkPage({ params, catalog = [] } = {}) {
   const reset=el('button',{class:'v5-btn',type:'button',disabled:true,onClick:()=>viewer3d?.resetView()},'最佳视角');
   const workViewer=el('div',{class:'v5-work-viewer'},stage,
     el('div',{class:'v5-work-tools',role:'group','aria-label':'模型观察'},
-      rotate,reset,el('a',{class:'v5-work-back',href:'#/works'},'返回作品集 ↗')));
+      rotate,reset,el('a',{class:'v5-work-back',href:'#/works'},'返回作品集 ↗')),
+    el('p',{class:'work-controls',id:'workControls-'+id},
+      el('span',{},'横向拖动旋转，纵向滑动浏览页面。'),
+      el('span',{},'聚焦后用方向键微调，Home 复位，空格暂停或继续。')));
   let viewer3d = null,generation=0,preparing;
   poster.addEventListener('load',()=>{poster.hidden=stage.dataset.state==='ready';});
   function cancelPreparation(){
@@ -47,7 +63,9 @@ export function createWorkPage({ params, catalog = [] } = {}) {
     surface.context.getExtension('WEBGL_lose_context')?.loseContext();
     surface.canvas.remove();
   }
+  let scrollFrame;
   function releaseViewer(){
+    cancelAnimationFrame(scrollFrame);
     generation++;
     cancelPreparation();
     viewer3d?.dispose();
@@ -100,7 +118,7 @@ export function createWorkPage({ params, catalog = [] } = {}) {
         modelUrl: entry.file || `./assets/models/${id}.glb`,
         autoRotateSpeed: 0.04,
         pageScroll: true,
-        view:entry.display?{...entry.best,yaw:entry.display.full[0],pitch:entry.display.full[1]}:entry.best,
+        view:entry.display?galleryView(entry):entry.best,
         onReady:stats=>{
           stage.dataset.state='ready';stage.setAttribute('aria-busy','false');
           poster.hidden=true;status.hidden=true;rotate.disabled=false;reset.disabled=false;
@@ -130,7 +148,16 @@ export function createWorkPage({ params, catalog = [] } = {}) {
     el('p', { class: 'v5-work-line' }, culture.line),
     el('hr', { class: 'v5-rule' }),
     el('p', { class: 'v5-work-desc' }, culture.desc),
-    el('p', { class: 'v5-work-desc',id:'workControls-'+id }, '拖动旋转，滚动浏览页面。聚焦模型后用方向键观察，Home 复位，空格暂停。进入展厅可缩放并调整观看设置。'),
+    reading&&el('section',{class:'work-story'},
+      el('h2',{},reading[0]),
+      el('p',{},reading[1])),
+    reading&&el('nav',{class:'work-visits','aria-label':entry.name+' · 三处细看'},
+      ...PARTS.map((key,index)=>{
+        const point=LANDMARKS[id][key];
+        return el('a',{class:'work-visit',href:'#/gallery?work='+id+'&guide='+key,
+          'aria-label':'在展厅细看'+point.label+'，'+point.title},
+          el('span',{'aria-hidden':'true'},'0'+(index+1)),point.label,el('i',{'aria-hidden':'true'},'↗'));
+      })),
     el('div', { class: 'v5-work-actions' },
       el('a', { class: 'v5-btn v5-btn-gold', href: `#/gallery?work=${id}` }, '在展厅中细看'),
       el('a', { class: 'v5-btn', href: `#/work/${prevId}` }, '‹ 上一件'),
@@ -158,10 +185,18 @@ export function createWorkPage({ params, catalog = [] } = {}) {
     ),
   );
 
+  const restoreOrigin=galleryOrigin(infoPanel,'a[href^="#/gallery?work="]');
   return {
     node,
-    enter: mountViewer,
-    leave:releaseViewer,
+    enter(){
+      mountViewer();
+      cancelAnimationFrame(scrollFrame);
+      scrollFrame=restoreOrigin();
+    },
+    leave(next){
+      const same=next?.path==='/gallery'&&next.query.work===id;
+      leaveExhibit(same?stream:null,releaseViewer);
+    },
     unmount:releaseViewer,
   };
 }

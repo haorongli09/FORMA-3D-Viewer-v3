@@ -13,7 +13,7 @@ export const NAV_ITEMS = [
   { to: '/studio', label: 'AI Studio', match: '/studio' },
 ];
 
-export function buildV5Shell({ version = 'V5' } = {}) {
+export function navigationFrame(){
   // ---- 顶栏 ----
   installBrandIcon();
   const brand = createBrand({href:'#/'});
@@ -83,6 +83,11 @@ export function buildV5Shell({ version = 'V5' } = {}) {
   // ---- 路由出口 ----
   const outlet = el('main', { class: 'v5-page', id: 'v5Outlet' });
 
+  return {shell:el('div',{class:'v5-shell'},topbar,outlet),outlet,nav,topbar};
+}
+
+export function buildV5Shell(initial) {
+  const {shell,topbar,outlet,nav}=initial||navigationFrame();
   // ---- 页脚 ----
   const footer = el('footer', { class: 'v5-footer' },
     el('div', { class: 'v5-footer-grid' },
@@ -111,7 +116,7 @@ export function buildV5Shell({ version = 'V5' } = {}) {
     ),
   );
 
-  const shell = el('div', { class: 'v5-shell' }, topbar, outlet, footer);
+  shell.append(footer);
   return { shell, outlet, nav, topbar, footer };
 }
 
@@ -120,7 +125,7 @@ export function syncNavActive(nav, pattern) {
   const topbar=nav.closest('.v5-topbar');
   const isIndexPage=pattern==='/'||pattern==='/works';
   topbar.classList.toggle('is-scroll-nav',isIndexPage);
-  topbar.parentElement.querySelector('.v5-footer').classList.toggle('v5-footer-wide',isIndexPage);
+  topbar.parentElement.querySelector('.v5-footer')?.classList.toggle('v5-footer-wide',isIndexPage);
   topbar.classList.remove('is-nav-hidden');
   const links = [...nav.querySelectorAll('.v5-nav-link')];
   for (const a of links) {

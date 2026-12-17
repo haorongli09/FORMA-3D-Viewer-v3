@@ -48,8 +48,7 @@ export function createBrandPresentation(){
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
   });
   dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))closeDialog();});
-  reduce.addEventListener('change',()=>{ticket++;staticFrame();});
+  reduce.addEventListener('change',()=>{if(dialog.open){ticket++;staticFrame();}});
   window.addEventListener('hashchange',()=>{if(dialog.open)closeDialog();});
-  staticFrame();
   return trigger;
 }

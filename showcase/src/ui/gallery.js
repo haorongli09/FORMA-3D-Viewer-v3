@@ -357,7 +357,7 @@ export function buildGalleryMode({ canvas, getViewer, capture, resetView, inspec
     info.querySelector('#glMeshes').textContent = String(st.meshes ?? '—');
     const format = entry.imported ? entry.kind : entry.group==='figurines' && /\.glb$/i.test(entry.file) ? 'GLB' : st.format;
     info.querySelector('#glFormat').textContent = entry.id && format ? String(format).toUpperCase() : '—';
-    info.querySelector('#glRole').textContent = entry.group === 'demos' ? '技术实验' : entry.imported ? '本机预览' : '作品信息';
+    info.querySelector('#glRole').textContent = entry.group === 'demos' ? '技术实验' : entry.imported ? '本机预览' : entry.library ? '本地作品' : '作品信息';
     const ordinal = entry.id && $('objNum')?.textContent;
     info.querySelector('#glIndex').textContent = entry.group === 'demos' ? 'DEMO' : (ordinal || '—');
     const culture=CULTURE[entry.id];

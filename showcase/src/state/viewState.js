@@ -131,7 +131,9 @@ function legacyView(entry,view){
 // addressed by source digest, never by display name or by version alone.
 export function observationKey(entry) {
   const figurine = entry?.study || (entry?.display && entry);
-  if (figurine) return 'collection.'+figurine.id;
+  // A technical source can use the same lens while keeping its existing
+  // look slots separate from the display edition and other source files.
+  if (figurine && !entry.studyStage) return 'collection.'+figurine.id;
   if (entry?.assetId && /^[0-9a-f]{64}$/.test(entry.sourceHash)) return 'asset.'+entry.sourceHash;
   return null;
 }
@@ -161,6 +163,11 @@ function readObservation(entry, raw) {
   return raw.exposure===result.exposure && raw.reflection===result.reflection ? result : null;
 }
 
+function viewKey(entry) {
+  return entry.assetId && /^[a-f0-9]{64}$/.test(entry.viewHash)
+    ? 'studio:view.'+entry.viewHash : entry.id;
+}
+
 export class ViewState {
   constructor() {
     const raw=getJSON(KEY,null),prior=raw?null:getJSON(LEGACY,null);
@@ -180,11 +187,15 @@ export class ViewState {
   }
 
   get(entry) {
-    if (entry && !this.data[entry.id]){
-      const raw=entry.assetId&&this.saved?.[entry.id];
-      this.data[entry.id]=raw?migrate(entry,raw):baseFor(entry);
+    if(!entry)return null;
+    const key=viewKey(entry);
+    if(!this.data[key]){
+      // Migrate only a matching, reopened record. Unopened views stay intact.
+      const raw=entry.assetId&&(this.saved?.[key]??this.saved?.[entry.id]);
+      this.data[key]=raw?migrate(entry,raw):baseFor(entry);
+      if(key!==entry.id&&this.saved)delete this.saved[entry.id];
     }
-    return entry ? this.data[entry.id] : null;
+    return this.data[key];
   }
 
   slot(entry, name, camera, light) {
@@ -208,7 +219,7 @@ export class ViewState {
   borrowCamera(entry) {
     this.returnCamera();
     const s=this.get(entry);
-    this.borrowed={id:entry.id,camera:{...s.camera},rotate:s.view.autoRotate};
+    this.borrowed={id:viewKey(entry),camera:{...s.camera},rotate:s.view.autoRotate};
     s.view.autoRotate=false;
   }
 
@@ -225,8 +236,11 @@ export class ViewState {
     if (this._timer) { clearTimeout(this._timer); this._timer = null; }
     if (!this._dirty) return;
     const views={};
-    for(const [id,s] of Object.entries({...this.saved,...this.data})){
-      if(!BY_ID.has(id)&&!id.startsWith('studio:'))continue;
+    for(const [id,s] of Object.entries(this.saved||{})){
+      if(id.startsWith('studio:'))views[id]=s;
+    }
+    for(const [id,s] of Object.entries(this.data)){
+      if(!BY_ID.has(id)&&!/^studio:view\.[a-f0-9]{64}$/.test(id))continue;
       const previous=this.borrowed;
       views[id]=previous?.id===id ? {...s,camera:previous.camera,view:{...s.view,autoRotate:previous.rotate}} : s;
     }
@@ -240,9 +254,10 @@ export class ViewState {
   }
 
   reset(id,entry=BY_ID.get(id)) {
-    this.data[id] = baseFor(entry);
+    const key=viewKey(entry);
+    this.data[key]=baseFor(entry);
     this.touch();
-    return this.data[id];
+    return this.data[key];
   }
 
   resetAll() { this.returnCamera();this.saved=null;this.data=Object.create(null); for (const c of CATALOG) this.data[c.id] = baseFor(c); this.touch(); this.flush(); }

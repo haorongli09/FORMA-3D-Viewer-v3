@@ -2,7 +2,7 @@
 import { TextureSource } from 'three';
 import { fetchStreamPart, fetchWithProgress, previewInterrupted } from './registry.js';
 import { disposeObject } from '../utils/dispose.js';
-import { unpack } from './unpack.js';
+import { unpack, unpackPreview } from './unpack.js';
 
 function mapsOf(root,size){
   const materials=new Set();
@@ -24,22 +24,13 @@ export async function loadExhibit(file,stream,{download,signal,onProgress,checkp
     let loaded,image;
     try{
       const {preview}=stream;
-      const transfer=download ? download.take(onProgress,signal) :
-        fetchStreamPart(preview.url,onProgress,{signal,maxBytes:preview.bytes,checkpoint});
       const prepared=download?.decoded;
-      if(prepared)await transfer;
-      const {glb,image:bitmap,packed}=await (prepared || unpack(transfer,signal,preview.hash));
+      const transfer=download ? download.take(onProgress,signal,prepared) :
+        fetchStreamPart(preview.url,onProgress,{signal,maxBytes:preview.bytes,checkpoint});
+      const {glb,image:bitmap,packed,compatible:fallback=false}=await (
+        prepared?transfer:unpackPreview(transfer,signal,stream));
       image=bitmap;
       signal.throwIfAborted();
-      const fallback=!image;
-      if(fallback){
-        const part=stream.compatible;
-        const alt=await fetchWithProgress(part.url,null,{...options,maxBytes:part.bytes});
-        signal.throwIfAborted();
-        image=await createImageBitmap(new Blob([alt.buffer],{type:'image/webp'}),
-          {colorSpaceConversion:'none',premultiplyAlpha:'none'});
-        signal.throwIfAborted();
-      }
       loaded=await parse(glb,image);
       signal.throwIfAborted();
       const {map}=mapsOf(loaded.root,stream.size);
@@ -71,9 +62,16 @@ export async function loadExhibit(file,stream,{download,signal,onProgress,checkp
 
 async function restorePrecision(loaded,signal,onProgress,redraw){
   const {correction}=loaded.stream;
-  const transfer=fetchStreamPart(correction.url,onProgress,{
-    signal,background:true,maxBytes:correction.bytes,checkpoint:loaded,
-  });
+  // A verified part still belongs to this model while its publication is
+  // deferred. Reopening it must not displace a later HD range checkpoint.
+  const transfer=loaded.pendingCorrection ? {buffer:loaded.pendingCorrection} :
+    fetchStreamPart(correction.url,onProgress,{
+      signal,background:true,maxBytes:correction.bytes,checkpoint:loaded,
+    }).then(result=>{
+      signal.throwIfAborted();
+      loaded.pendingCorrection=result.buffer;
+      return result;
+    });
   const {glb}=await unpack(transfer,signal,correction.hash,loaded.coarse);
   signal.throwIfAborted();
   const n=new DataView(glb).getUint32(12,true);
@@ -96,6 +94,7 @@ async function restorePrecision(loaded,signal,onProgress,redraw){
     if(geom.boundingBox)geom.computeBoundingBox();
     geom.computeBoundingSphere();
     loaded.coarse=null;
+    delete loaded.pendingCorrection;
     redraw(true);
   };
   if(loaded.heldQuality)loaded.heldQuality.signal.addEventListener('abort',publish,{once:true,signal});
@@ -187,12 +186,25 @@ export function enhance(loaded,renderer,container,redraw,inspecting){
   retry.textContent='重试高清';
   const progress=document.createElement('progress');
   progress.max=1;
+  const meter=document.createElement('span'),percent=document.createElement('span');
+  meter.className='quality-meter';
+  meter.setAttribute('aria-live','off');
+  percent.setAttribute('aria-hidden','true');
+  meter.append(progress,percent);
+  function transferred(fraction){
+    progress.value=fraction;
+    // The final transfer can finish before the texture is ready to display.
+    // Keep the actual fraction for assistive technology and announce the
+    // installation once. Never read out one live update per network chunk.
+    const value=Math.min(99,Math.floor(fraction*100))+'%';
+    if(value!==percent.textContent)percent.textContent=value;
+  }
   let scheduled,busy=false,optional,timer,waiting=false,reconnected=false;
   let preparingPreview=false,lastDetailByte=0;
   function showProgress(preparing=false){
     preparingPreview=preparing;
     progress.setAttribute('aria-label',preparing?'预览已可操作，正在准备高清':'无损原图加载进度');
-    badge.replaceChildren(loaded.fineBound?'精细预览':preparing?'预览可操作':'高清载入中',progress);
+    badge.replaceChildren(loaded.fineBound?'精细预览':preparing?'预览可操作':'高清载入中',meter);
   }
   // A close-up can spend the first transfer on a detail map. Show its
   // provisional state immediately, without counting it toward the original.
@@ -207,7 +219,7 @@ export function enhance(loaded,renderer,container,redraw,inspecting){
   }
 
   function eligible(){
-    return inspecting&&fine&&!optional&&!loaded.skipFine&&!loaded.fineBound&&!signal.aborted&&
+    return inspecting&&fine&&!optional&&!loaded.skipFine&&!loaded.fineBound&&!loaded.pendingHD&&!signal.aborted&&
       !document.hidden&&!navigator.connection?.saveData&&!(navigator.deviceMemory<=2);
   }
   // Only a deliberate close view can use the intermediate map. Release the
@@ -240,13 +252,13 @@ export function enhance(loaded,renderer,container,redraw,inspecting){
     if(busy||signal.aborted)return;
     waiting=false;
     busy=true;
-    progress.removeAttribute('value');
-    if(!progress.isConnected || preparingPreview)showProgress();
     const started=performance.now(),total=correction.bytes+hd.bytes;
-    const initial=(loaded.coarse?0:correction.bytes)+(loaded.partial?.received||0);
+    const initial=(loaded.coarse&&!loaded.pendingCorrection?0:correction.bytes)+(loaded.partial?.received||0);
+    transferred(initial/total);
+    if(!progress.isConnected || preparingPreview)showProgress();
     let pendingDetail;
     function advance(received,remaining,pausable){
-      progress.value=received/total;
+      transferred(received/total);
       // Keep the original moving during the handshake. Yield only once
       // the requested map is actually transferring, never on a stalled URL.
       if(pendingDetail&&lastDetailByte&&pausable&&remaining>fine.bytes*.6){
@@ -268,11 +280,19 @@ export function enhance(loaded,renderer,container,redraw,inspecting){
         await restorePrecision(loaded,signal,(_,n,size,canPause)=>advance(n,size-n,canPause),redraw);
         signal.throwIfAborted();
       }
-      const {buffer}=await fetchStreamPart(hd.url,(_,n,size,canPause)=>advance(correction.bytes+n,size-n,canPause),{
-        signal,priority:'low',background:true,maxBytes:hd.bytes,checkpoint:loaded,
-      });
+      // Keep only the checked compressed original across an interrupted
+      // decode or upload. The private GPU texture and bitmap are disposable.
+      if(!loaded.pendingHD){
+        const result=await fetchStreamPart(hd.url,(_,n,size,canPause)=>advance(correction.bytes+n,size-n,canPause),{
+          signal,priority:'low',background:true,maxBytes:hd.bytes,checkpoint:loaded,
+        });
+        signal.throwIfAborted();
+        loaded.pendingHD=result.buffer;
+      }
       optional?.abort();
-      await installMap(loaded,renderer,buffer,signal,false);
+      badge.replaceChildren('正在应用高清');
+      await installMap(loaded,renderer,loaded.pendingHD,signal,false);
+      delete loaded.pendingHD;
       loaded.stream=null;
       stop();
       redraw();

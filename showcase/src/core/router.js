@@ -51,6 +51,29 @@ export function registerRoute(pattern, factory, meta = {}) {
 
 export function setNotFound(factory) { notFoundFactory = factory; }
 
+// Browser Back should return to the link that opened the exhibit. Store
+// only the public link and reading position on the originating history entry.
+export function galleryOrigin(container,selector){
+  container.addEventListener('click',event=>{
+    const link=event.target.closest(selector);
+    if(!link||event.button!==0||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const detail={hash:link.hash,offset:scrollY,width:innerWidth,height:innerHeight};
+    history.replaceState({...history.state,formaDetail:detail},'');
+  });
+  return ()=>{
+    const prior=history.state?.formaDetail;
+    const link=prior&&[...container.querySelectorAll(selector)].find(a=>a.hash===prior.hash);
+    if(!link)return;
+    return requestAnimationFrame(()=>{
+      if(!link.getClientRects().length)return;
+      if(innerWidth===prior.width&&innerHeight===prior.height&&Number.isFinite(prior.offset))
+        window.scrollTo({top:prior.offset,behavior:'instant'});
+      else link.scrollIntoView({block:'center',behavior:'instant'});
+      link.focus({preventScroll:true});
+    });
+  };
+}
+
 export function activePattern() {
   return mounted.get(currentKey)?.pattern || null;
 }
@@ -117,8 +140,9 @@ async function render() {
   // 图层切换：按 DOM 节点去重计算可见性。
   // 若逐图层赋值 hidden，同一节点被多个路由复用时后一次会覆盖前一次，
   // 导致该节点最终被隐藏（展厅/工作室共用 existingApp 的空白根因）。
+  const keepPosition=!currentKey&&layer.instance?.keepPosition;
   const changed = currentKey !== cacheKey;
-  if(changed)mounted.get(currentKey)?.instance?.leave?.();
+  if(changed)mounted.get(currentKey)?.instance?.leave?.({params,query,path});
   if(changed && mounted.get(currentKey)?.failed){
     mounted.get(currentKey).node.remove();
     mounted.delete(currentKey);
@@ -140,7 +164,7 @@ async function render() {
   for (const fn of listeners) fn({ pattern, params, path });
   // A different page starts at its heading, not at the previous page's footer.
   // Page-specific collection/contact anchors run on the next animation frame.
-  if(changed)window.scrollTo({top:0,left:0,behavior:'instant'});
+  if(changed&&!keepPosition)window.scrollTo({top:0,left:0,behavior:'instant'});
 }
 
 export function startRouter({ outlet: outletEl }) {

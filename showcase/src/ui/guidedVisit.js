@@ -4,12 +4,20 @@ import { Vector3 } from 'three';
 import { PARTS, LANDMARKS } from '../models/landmarks.js';
 import { $, el } from '../utils/dom.js';
 
-// Only pair stops with a visible shared motif. A second press follows the
-// same route back, without starting another compare mode or storing a pose.
+// First match is the default. Some motifs cross parts (e.g. pearls above
+// the brow and on a crown). An explicit return takes priority for one stop.
 const motifs=[
   ['face','sheng','jing-red'],['face','jing-yellow','jing-white'],
   ['robe','sheng','jing-yellow'],['side','dan','jing-red'],['side','sheng','jing-white'],
+  ['face','dan','jing-red','side'],['robe','dan','jing-yellow','side'],
+  ['robe','jing-red','sheng'],['robe','jing-white','jing-yellow'],
 ];
+function related(id,part){
+  for(const [left,a,b,right=left] of motifs){
+    if(id===a&&part===left)return {id:b,part:right};
+    if(id===b&&part===right)return {id:a,part:left};
+  }
+}
 const shortName={sheng:'生角',dan:'旦角','jing-red':'红谱','jing-yellow':'黄谱','jing-white':'白谱'};
 
 export function guidedVisit(viewer,inspect,select){
@@ -20,7 +28,7 @@ export function guidedVisit(viewer,inspect,select){
   const text=el('div',{id:'glStory','aria-live':'polite','aria-atomic':'true'},title,copy);
   const strip=el('div',{id:'glStops',role:'group','aria-label':'导览部位'});
   const overlay=el('div',{class:'gl-annotations'});
-  let work,part,active=true,delay;
+  let work,part,peer,returnTo,active=true,delay;
   const tabs=keys.map(k=>el('button',{type:'button','data-part':k,onClick:()=>go(k)}));
   const pins=PARTS.map((k,i)=>{
     const button=el('button',{type:'button',class:'gl-pin','data-part':k,hidden:true,
@@ -28,8 +36,10 @@ export function guidedVisit(viewer,inspect,select){
         go(k);
         tabs[i+1].focus({preventScroll:true});
       }},el('span',{'aria-hidden':'true'},i+1));
+    const name=el('strong',{'aria-hidden':'true'});
+    button.append(name);
     overlay.append(button);
-    return {button,k,point:new Vector3(),normal:new Vector3(),eye:new Vector3()};
+    return {button,k,name,point:new Vector3(),normal:new Vector3(),eye:new Vector3()};
   });
   strip.append(...tabs);
   $('bottombar').append(strip);
@@ -43,59 +53,77 @@ export function guidedVisit(viewer,inspect,select){
   link.addEventListener('click',async()=>{
     if(!active||link.hidden||link.hasAttribute('aria-busy')||viewer.busy||viewer.cameraLocked)return;
     link.setAttribute('aria-busy','true');
-    try{await select(link.dataset.peer);}
+    // A retry belongs to this particular link, even when the two works
+    // use different parts. Changing stops or reopening the guide retires it.
+    const visit={to:peer,from:returnTo?null:{id:work.id,part}};
+    try{await select(peer.id,{visit});}
     finally{link.removeAttribute('aria-busy');}
   });
-  function go(k){
+  function go(k,back=k===part?returnTo:null,keepFrame=false){
     if(!active||!work||viewer.currentEntry!==work||viewer.cameraLocked||!viewer.canInspect)return;
     part=k;
     const stop=LANDMARKS[work.id][k];
     title.replaceChildren(el('span',{},work.name),stop.title);
     line.textContent=stop.copy;
-    const pair=motifs.find(([part,a,b])=>part===k&&(work.id===a||work.id===b));
-    link.hidden=!pair;
-    if(pair){
-      const id=pair[1]===work.id?pair[2]:pair[1];
-      link.dataset.peer=id;
-      link.textContent='转看'+shortName[id]+LANDMARKS[id][k].label+' →';
+    returnTo=back;
+    peer=back||related(work.id,k);
+    link.hidden=!peer;
+    if(peer){
+      link.dataset.peer=peer.id;
+      link.dataset.part=peer.part;
+      const label=shortName[peer.id]+LANDMARKS[peer.id][peer.part].label;
+      link.textContent=back?'← 回看'+label:'转看'+label+' →';
+    }else{
+      delete link.dataset.peer;
+      delete link.dataset.part;
+      link.textContent='';
     }
     tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(k===keys[i])));
-    for(const {button} of pins)button.hidden=true;
-    inspect(k);
+    for(const pin of pins){pin.side=0;pin.button.hidden=true;}
+    // A detail link may already be framed and rotated on the first pass.
+    // Publish its labels without superseding a more recent gesture.
+    if(keepFrame)follow();
+    else inspect(k);
   }
-  function show(entry){
+  function show(entry,visit,framed){
     work=entry;
     const stops=LANDMARKS[entry.id];
     tabs[0].textContent='全貌';
     for(const [i,pin] of pins.entries()){
       const item=stops[pin.k];
       tabs[i+1].replaceChildren(el('span',{},i+1),item.label);
-      pin.button.setAttribute('aria-label','近看'+item.title);
+      pin.button.setAttribute('aria-label','近看 '+(i+1)+' '+item.label+'，'+item.title);
+      pin.name.textContent=item.label;
       pin.point.fromArray(item.position);
       pin.normal.fromArray(item.normal);
     }
-    go(part||'full');
+    const jump=visit&&visit.to===peer&&peer.id===entry.id?visit:null;
+    go(jump?.to.part||framed||part||'full',jump?.from||null,!!framed);
   }
 
   const world=new Vector3(),ndc=new Vector3(),dir=new Vector3(),normal=new Vector3();
   function project(check){
     if(!active)return;
-    const {camera,modelRoot,canvas,size}=viewer;
-    if(!viewer.canInspect||viewer.currentEntry!==work||!size||!canvas.getClientRects().length){
+    const {camera,modelRoot,canvas}=viewer;
+    // The grid can be fractional even when the GL drawing buffer cannot.
+    // Project into the same CSS rectangle used by pickExhibit.
+    const bounds=canvas.getBoundingClientRect();
+    const {width:w,height:h}=bounds;
+    if(!viewer.canInspect||viewer.currentEntry!==work||!w||!h){
       overlay.hidden=true;
       return;
     }
     overlay.hidden=false;
-    const bounds=check?canvas.getBoundingClientRect():null;
     const placed=[];
-    for(const {button,point,normal:n,k,eye} of pins){
+    for(const pin of pins){
+      const {button,point,normal:n,k,eye,name}=pin;
       if(part!=='full'&&k!==part){button.hidden=true;continue;}
       world.copy(point).applyMatrix4(modelRoot.matrixWorld);
       ndc.copy(world).project(camera);
       dir.copy(camera.position).sub(world).normalize();
       normal.copy(n).transformDirection(modelRoot.matrixWorld);
-      const x=(1+ndc.x)*size.w/2,y=(1-ndc.y)*size.h/2;
-      if(dir.dot(normal)<.035||Math.abs(ndc.z)>1||x<6||x>size.w-6||y<7||y>size.h-7){
+      const x=(1+ndc.x)*w/2,y=(1-ndc.y)*h/2;
+      if(dir.dot(normal)<.035||Math.abs(ndc.z)>1||x<6||x>w-6||y<7||y>h-7){
         button.hidden=true;continue;
       }
       if(check){
@@ -107,24 +135,31 @@ export function guidedVisit(viewer,inspect,select){
       }
       // Put the label in the side margin, leaving the painted detail clear.
       // Close points share the same margin with separate, 44px touch targets.
-      const sign=x<size.w*.5?-1:1;
-      const margin=Math.min(size.w*.43,size.h*(part==='full' ? .4 : .55));
+      // A tiny turn at the centre should not send a label across the face.
+      const offset=x-w*.5;
+      const sign=pin.side&&Math.abs(offset)<Math.min(38,w*.06)?pin.side:(offset<0?-1:1);
+      const margin=Math.min(w*.43,h*(part==='full' ? .4 : .55));
       // On a narrow face close-up, a horizontal leader would put the
       // number over an eye, hat wing or side jewel. Aim above their line.
-      const band=part==='face'&&size.w<size.h*1.2?Math.min(y,size.h*.26):y;
-      const base=Math.max(24,Math.min(size.h-24,band));
+      const band=part==='face'&&w<h*1.2?Math.min(y,h*.26):y;
+      const base=Math.max(24,Math.min(h-24,band));
       const levels=[base,...placed.flatMap(p=>[p.y-48,p.y+48])].sort((a,b)=>Math.abs(a-y)-Math.abs(b-y));
       let left,top;
       for(const side of [sign,-sign]){
-        const outside=size.w*.5+margin*side;
-        const u=Math.max(24,Math.min(size.w-24,x+Math.max(38,(outside-x)*side)*side));
+        const outside=w*.5+margin*side;
+        const u=Math.max(24,Math.min(w-24,x+Math.max(38,(outside-x)*side)*side));
         if((u-x)*side<24)continue;
-        const v=levels.find(t=>t>=24&&t<=size.h-24&&
+        const v=levels.find(t=>t>=24&&t<=h-24&&
           placed.every(p=>Math.abs(p.y-t)>44||Math.abs(p.x-u)>44));
         if(v!=null){left=u;top=v;break;}
       }
       if(left==null){button.hidden=true;continue;}
       placed.push({x:left,y:top});
+      pin.side=left>x?1:-1;
+      const room=pin.side>0?w-left:left;
+      const label=part==='full'&&w>=550&&room>=34+16*name.textContent.length;
+      if(label)button.dataset.wing=pin.side>0?'right':'left';
+      else delete button.dataset.wing;
       button.style.transform='translate3d('+(left-22)+'px,'+(top-22)+'px,0)';
       button.style.setProperty('--reach',Math.hypot(x-left,y-top)+'px');
       button.style.setProperty('--direction',Math.atan2(y-top,x-left)+'rad');

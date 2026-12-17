@@ -3,6 +3,65 @@
 // Shared default for public detail and Gallery. User Gallery overrides remain local.
 export const PUBLIC_RENDER_PROFILE=Object.freeze({toneMapping:'neutral',exposure:1,environmentIntensity:.62,lights:'gallery'});
 
+export const BACKDROPS = {
+  ink:      { outer: '#0e1014', inner: '#525051', halt: 0.66, wash: true },
+  charcoal: { outer: '#080a0c', inner: '#1e242c', halt: 0.55 },
+  slate:    { outer: '#070a0e', inner: '#18242f', halt: 0.6 },
+  warm:     { outer: '#0b0907', inner: '#2a2320', halt: 0.55 },
+  void:     { outer: '#000000', inner: '#0a0c0e', halt: 0.7 },
+};
+
+function drawBackdrop(spec) {
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(S * 0.5, S * 0.46, 0, S * 0.5, S * 0.46, S * 0.62);
+  grad.addColorStop(0, spec.inner);
+  grad.addColorStop(spec.halt, mixHex(spec.inner, spec.outer, 0.65));
+  grad.addColorStop(1, spec.outer);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, S, S);
+  if (spec.wash) {
+    // Warm pool on the floor, with a continuous sweep instead of a horizon line.
+    g.save();
+    g.translate(.5*S, .8*S);
+    g.scale(1, .39);
+    const floor = g.createRadialGradient(0, 0, 0, 0, 0, S*.54);
+    floor.addColorStop(0, 'rgba(158,131,101,.43)');
+    floor.addColorStop(1, 'rgba(98,87,81,0)');
+    g.fillStyle = floor;
+    g.fillRect(-S,-S,2*S,2*S);
+    g.restore();
+  }
+  return c;
+}
+
+function parseHex(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function toHex(rgb) {
+  return '#' + rgb.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+}
+function mixHex(a, b, t) {
+  const A = parseHex(a), B = parseHex(b);
+  return toHex(A.map((v, i) => v + (B[i] - v) * t));
+}
+// Keep the exact 512 px canvas for the first viewer. Requesting a
+// temporary bitmap flushes the gradients during the renderer download.
+let staged;
+export function stageInk(){
+  if(staged||document.hidden)return;
+  staged=drawBackdrop(BACKDROPS.ink);
+  if(typeof createImageBitmap==='function')createImageBitmap(staged).then(b=>b.close()).catch(()=>{});
+}
+export function backdropCanvas(spec){
+  const canvas=spec===BACKDROPS.ink&&staged;
+  staged=null;
+  return canvas||drawBackdrop(spec);
+}
+
 export const LIGHT_PRESETS = {
   studio: {
     label: '影棚',

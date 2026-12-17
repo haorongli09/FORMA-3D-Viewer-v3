@@ -123,13 +123,15 @@ export function firstVisit(mode,warmRoom){
     // can still take the direct path during the first UI layout.
     lastByte=performance.now();
     firstByte=undefined;
-    deadline=lastByte+9000;
+    // A very slow but active first transfer can take longer than 9 s.
+    // Keep the idle guard and a shared hard cap across rapid selections.
+    deadline=lastByte+(staged?20000:9000);
     probeStart=mode==='probe'?lastByte:-Infinity;
     check();
   }
   arm();
 
-  async function prepare(intent,part,canvas,caps,entry,pose){
+  async function prepare(intent,stream,canvas,caps,entry,pose){
     if(!enabled||closed)return;
     cancelTail();
     arm();
@@ -150,7 +152,7 @@ export function firstVisit(mode,warmRoom){
         await new Promise(resolve=>setTimeout(resolve,wait));
         if(!enabled||closed||signal.aborted)return;
       }
-      const [{prepareLook},{unpack},state]=await Promise.all([
+      const [{prepareLook},{unpackPreview},state]=await Promise.all([
         import('./core/firstLook.js'),import('./loaders/unpack.js'),
         snapshot?import('./state/viewState.js'):null,
       ]);
@@ -162,8 +164,8 @@ export function firstVisit(mode,warmRoom){
       const fresh=saved=>prepareLook(canvas,caps,entry,pose,signal,saved,remember);
       let surface=intent.surface=fresh(seed);
       // Both stages share this checked transfer and decode. The regular
-      // loader retains ownership after take(), including WebP and GLB fallback.
-      download.decoded=unpack(result,signal,part.hash);
+      // loader retains ownership after take(), including a pending WebP.
+      download.decoded=unpackPreview(result,signal,stream);
       const data=await download.decoded;
       if(signal.aborted){data.image?.close();return;}
       if(closed||data.image?.width!==1024||data.image.height!==1024)return;
@@ -181,9 +183,10 @@ export function firstVisit(mode,warmRoom){
         }
       };
       intent.present();
-    }catch{
-      // Optional rendering must not suppress an actual transfer or decode error.
+    }catch(error){
+      // A compatibility transfer can fail before the engine arrives too.
       intent.surface?.release();
+      if(!signal.aborted&&!intent.interrupted)intent.interrupt(error);
       if(!signal.aborted&&!intent.interrupted)begin();
     }
   }

@@ -179,6 +179,37 @@ async function readJoined(url){
   if(body.size===part.bytes)return body.arrayBuffer();
 }
 
+// Work and Gallery own distinct renderers. Their synchronous leave hook
+// can move one public prefix to the same work. Other routes, completed
+// transfers, private responses and different assets keep no shared state.
+let destination,handoff;
+function forgetHandoff(){
+  clearTimeout(handoff?.timer);
+  handoff=null;
+}
+export function leaveExhibit(next,close){
+  forgetHandoff();
+  destination=next;
+  try{close();}finally{destination=null;}
+}
+function offerPrefix(checkpoint){
+  const {partial}=checkpoint;
+  if(!destination||handoff||!(partial.until>Date.now())||invalid.has(partial.url))return;
+  const {preview,correction,hd}=destination;
+  if(![preview,correction,hd].some(part=>part?.url===partial.url))return;
+  // Transfer ownership. The outgoing GPU scene must never be retained.
+  delete checkpoint.partial;
+  handoff={partial,expires:Date.now()+30000,timer:setTimeout(forgetHandoff,30000)};
+  handoff.timer.unref?.();
+}
+function takePrefix(url,checkpoint,limit){
+  if(handoff?.partial.url!==url)return;
+  const {partial,expires}=handoff;
+  forgetHandoff();
+  if(!checkpoint.partial&&partial.target.length===limit&&!invalid.has(url)&&
+     Math.min(expires,partial.until)>Date.now())checkpoint.partial=partial;
+}
+
 // These failures already exhausted the small transfer's retry policy.
 // They must offer a retry on that file instead of fetching the full GLB.
 export function previewInterrupted(error){
@@ -189,6 +220,7 @@ export function previewInterrupted(error){
 // substantial background download when the host cannot validate its prefix.
 export async function fetchStreamPart(url,onProgress,{signal,maxBytes,checkpoint={},priority='auto',background=false}){
   signal?.throwIfAborted();
+  takePrefix(url,checkpoint,maxBytes);
   if(background&&joined.has(url)&&!invalid.has(url)&&!checkpoint.partial&&maxBytes===catalogue.get(url).bytes){
     // A blocked, slow or damaged cache must not stall the network fallback.
     let timer,buffer;
@@ -269,11 +301,13 @@ export function prepareDownload(url,progress,maxBytes,parts) {
     progress=listener;
     if(latest&&!controller.signal.aborted)progress?.(...latest);
   }
-  return {url,cancel,checkpoint,result,signal:controller.signal,watch,async take(onProgress,signal){
+  // A shared preview can still be obtaining its compatible texture after
+  // the original bytes arrived. Keep cancellation linked until it settles.
+  return {url,cancel,checkpoint,result,signal:controller.signal,watch,async take(onProgress,signal,completion=result){
     if(signal.aborted)cancel();
     else watch(onProgress);
     signal.addEventListener('abort',cancel,{once:true});
-    try { return await result; }
+    try { return await completion; }
     finally { signal.removeEventListener('abort',cancel); }
   }};
 }
@@ -310,8 +344,10 @@ export async function fetchWithProgress(url,onProgress,{signal,idleMs,priority='
       // correction, original and non-catalogue paths keep the larger floor.
       const floor=preview?16384:65536;
       controller.signal.addEventListener('abort',()=>{
-        if(resumable&&target&&received>=floor&&received<total)
+        if(resumable&&target&&received>=floor&&received<total){
           checkpoint.partial={url,received,target,etag,until};
+          if(signal?.aborted&&(preview||background&&joined.has(url)))offerPrefix(checkpoint);
+        }
       },{once:true});
     }
     const chunks=[];
@@ -355,7 +391,7 @@ export async function fetchWithProgress(url,onProgress,{signal,idleMs,priority='
         target=total?new Uint8Array(total):null;
       }
       resumable=!!target && /^"[^"]+"$/.test(etag) && res.headers.get('accept-ranges')==='bytes';
-      if(background&&joined.has(url))until=res.status===206?Math.min(until,reusableUntil(res)):reusableUntil(res);
+      if(preview||background&&joined.has(url))until=res.status===206?Math.min(until,reusableUntil(res)):reusableUntil(res);
       const reader=res.body?.getReader?.();
       let paused=false;
       if(!reader){
@@ -410,7 +446,7 @@ export async function fetchWithProgress(url,onProgress,{signal,idleMs,priority='
         const repair=invalid.has(url);
         await verifyResponse(url,buffer);
         controller.signal.throwIfAborted();
-        if((res.status===206||repair)&&until>Date.now())rememberJoined(url,buffer,until).catch(()=>{});
+        if(joined.has(url)&&(res.status===206||repair)&&until>Date.now())rememberJoined(url,buffer,until).catch(()=>{});
       }
       onProgress?.(1,received,received);
       return {buffer,total:received};

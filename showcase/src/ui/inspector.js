@@ -869,10 +869,10 @@ export function buildInspector(ctx) {
   /** Push a whole state object into every control and every renderer call. */
   function sync(s = st()) {
     endReference?.();
-    const key=observationKey(getEntry());
+    const entry=getEntry(),key=observationKey(entry);
     if(owner!==key)release();
     owner=key;
-    const defaults=baseFor(getEntry());
+    const defaults=baseFor(entry);
     ui.exposure.reference(defaults.env.exposure);
     ui.envIntensity.reference(defaults.material.envIntensity);
     ui.fov.reference(defaults.camera.fov);
@@ -894,7 +894,9 @@ export function buildInspector(ctx) {
     syncLight(s);
     applyLight();
 
-    if(getEntry()?.assetId)ui.envIntensity?.set(s.material.envIntensity);
+    // Studio owns a live material draft. Its Gallery copy has the same
+    // asset ID but must start with its own authored finish and controls.
+    if(entry?.assetId&&!entry.library)ui.envIntensity?.set(s.material.envIntensity);
     else applyMaterial();
 
     ui.threshold?.set(s.post.threshold);

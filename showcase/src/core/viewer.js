@@ -24,7 +24,15 @@ import { MAX_FILE_BYTES } from '../loaders/importers.js';
 import { createFramePacer } from '../utils/framePacer.js';
 
 export class Viewer {
-  constructor(canvas, caps, preparedRoom, previewParts = new Map()) {
+  // This stage owns no WebGL state until the renderer uses it. Assemble
+  // lights, contact mask and plinth while the live orbit still owns input.
+  static prepareStage(caps) {
+    const scene = new THREE.Scene();
+    return {scene, lighting: new Lighting(scene, caps.shadowMapSize), stage: new Stage(scene)};
+  }
+
+  constructor(canvas, caps, preparedRoom, previewParts = new Map(), preparedStage, warming=false) {
+    this.warming=warming;
     this.canvas = canvas;
     this.caps = caps;
     this.container = canvas.parentElement;
@@ -39,7 +47,6 @@ export class Viewer {
       powerPreference: 'high-performance',
       preserveDrawingBuffer: caps.testMode,   // only where it helps automated capture
     });
-    this.renderer.setPixelRatio(caps.dpr);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = TONE_MAP[PUBLIC_RENDER_PROFILE.toneMapping];
     this.renderer.toneMappingExposure = PUBLIC_RENDER_PROFILE.exposure;
@@ -52,12 +59,14 @@ export class Viewer {
       ? THREE.PCFShadowMap
       : THREE.VSMShadowMap;
 
-    this.scene = new THREE.Scene();
+    const {scene,lighting,stage}=preparedStage||Viewer.prepareStage(caps);
+    this.scene = scene;
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.02, 220);
     this.camera.position.set(0, 1.2, 4);
 
     // Environment below owns the single PMREM environment target.
-    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls = new OrbitControls(this.camera, warming ? null : canvas);
+    this.controls.enabled=!warming;
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.rotateSpeed = 0.85;
@@ -73,8 +82,8 @@ export class Viewer {
     this.controls.autoRotateSpeed = 1.2;
 
     this.environment = new Environment(this.renderer, this.scene, preparedRoom);
-    this.lighting = new Lighting(this.scene, caps.shadowMapSize);
-    this.stage = new Stage(this.scene);
+    this.lighting = lighting;
+    this.stage = stage;
     this.post = new PostFX(this.renderer, this.scene, this.camera, caps);
 
     this.modelRoot = null;
@@ -213,7 +222,19 @@ export class Viewer {
     for(const object of objects)object.dispose();
   }
 
+  // The fast renderer owned all frames and gestures until its last paint.
+  // Drop Three's cached assumptions before binding the shared canvas.
+  takeStage(){
+    this.renderer.resetState();
+    this.controls.connect(this.canvas);
+    this.controls.enabled=true;
+    this.warming=false;
+    this.applyResize();
+  }
+
   get awaitingExhibit() {
+    if(this.warming)return true;
+    if(this.firstPaint&&this.firstPaint.root===this.modelRoot)return true;
     return !this.modelRoot?.visible&&(this.busy||document.body.classList.contains('mode-gallery'));
   }
 
@@ -281,15 +302,21 @@ export class Viewer {
 
   _bindResize() {
     const apply = () => {
+      if(this.warming)return;
       const w = this.viewport.clientWidth;
       const h = this.viewport.clientHeight;
-      if(!w||!h)return;
+      if(!w||!h){
+        if(!this.size&&this.renderer.getPixelRatio()!==this.caps.dpr)this.renderer.setPixelRatio(this.caps.dpr);
+        return;
+      }
       // A hidden route can reappear at exactly the old size.
       if(this.size?.w===w && this.size.h===h){this._wake();return;}
       const previous = (this.camera.userData.exhibit || this.currentEntry?.assetId) && this.modelRoot && this.size &&
         this.camera.aspect !== w/h ? this.readCamera() : null;
       this.size = { w, h };
-      this.renderer.setSize(w, h, false);
+      // The opening canvas already has physical dimensions. Applying the
+      // ratio to those a second time allocates an oversized buffer first.
+      this.renderer.setDrawingBufferSize(w, h, this.caps.dpr);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.post.setSize(w, h, this.caps.dpr);
@@ -325,7 +352,10 @@ export class Viewer {
       this.renderer.compile(variant,this.camera,this.scene);
       this.stage.fitTo(this.box,true);
       this.renderer.compile(this.stage.group,this.camera,this.scene);
-      this.stageFrame=requestAnimationFrame(()=>this._primeStage());
+      // With an active first look only enqueue shaders. A render, even
+      // one with an empty scissor, could disturb the current gesture.
+      if(this.warming)this.renderer.getContext().flush();
+      else this.stageFrame=requestAnimationFrame(()=>this._primeStage());
     }catch{ this.releaseVariant(); }
   }
 
@@ -351,7 +381,7 @@ export class Viewer {
     }
   }
 
-  async _loadEntry(entry, ticket, signal, download, stream) {
+  async _loadEntry(entry, ticket, signal, download, stream, fromOrbit) {
     if (entry.sourceFiles?.length) {
       const [file, ...resources] = entry.sourceFiles;
       return loadLocalModel(file, resources, signal);
@@ -394,27 +424,42 @@ export class Viewer {
     }
     const res = stream
       ? await loadExhibit(entry.file,stream,{onProgress,signal,download,checkpoint},(bytes,image)=>loadGLTF(entry.file,{signal,bytes,image}))
-      : await loadGLTF(entry.file, {onProgress,signal,download,idleMs:entry.detail ? 15000 : undefined});
+      : await loadGLTF(entry.file, {onProgress,signal,download,digest:entry.sha256,idleMs:entry.detail ? 15000 : undefined});
     res.ownsImages=entry.group==='figurines';
     res.extras.loadMs = Math.round(performance.now() - t0);
     if(res.ownsImages && !this.contextLost && !this.modelRoot && !signal?.aborted &&
        this.renderer.extensions.has('KHR_parallel_shader_compile')){
-      const start=performance.now();
-      let timeout;
-      try {
-        setProgress(100,'正在准备展品材质…');
-        await Promise.race([
-          this.renderer.compileAsync(res.root,this.camera,this.scene),
-          new Promise(resolve=>{timeout=setTimeout(resolve,500);}),
-        ]);
-      } catch {
-        // Optional warm-up only. The normal render path compiles on demand.
-      } finally {
-        clearTimeout(timeout);
-        res.extras.warmupMs=Math.round(performance.now()-start);
-      }
+      const ready=this._warmMaterials(res);
+      if(fromOrbit&&res.stream){
+        // The fast pass already yielded its canvas. Bind the real camera
+        // in this task so a new drag cannot be reset after shader polling.
+        // Delay only this root's first draw, never a subsequent selection.
+        const paint=this.firstPaint={root:res.root,ready};
+        ready.then(()=>{
+          if(this.firstPaint!==paint)return;
+          this.firstPaint=null;
+          if(this.modelRoot===paint.root)this._invalidate();
+        });
+      }else await ready;
     }
     return res;
+  }
+
+  async _warmMaterials(res){
+    const start=performance.now();
+    let timeout;
+    try {
+      setProgress(100,'正在准备展品材质…');
+      await Promise.race([
+        this.renderer.compileAsync(res.root,this.camera,this.scene),
+        new Promise(resolve=>{timeout=setTimeout(resolve,500);}),
+      ]);
+    } catch {
+      // Optional warm-up only. The normal render path compiles on demand.
+    } finally {
+      clearTimeout(timeout);
+      res.extras.warmupMs=Math.round(performance.now()-start);
+    }
   }
 
   // Damping can move the camera even with auto-rotation off. Keep the same
@@ -469,7 +514,7 @@ export class Viewer {
     this.busy=false;
   }
 
-  async showEntry(entry, { force = false, download, stream } = {}) {
+  async showEntry(entry, { force = false, download, stream, fromOrbit = false } = {}) {
     if(!force && this.pending?.id===entry.id)return false;
     this.stopEnhancement?.();
     this.stopEnhancement=null;
@@ -483,7 +528,7 @@ export class Viewer {
     try {
       let loaded = this.cache.get(entry.id);
       if (!loaded || force || (loaded.stream && !stream)) {
-        loaded = await this._loadEntry(entry, ticket, controller.signal, download, stream);
+        loaded = await this._loadEntry(entry, ticket, controller.signal, download, stream, fromOrbit);
         if (ticket !== this.ticket) { this._disposeLoaded(loaded); throw { stale: true }; }
         this._prepare(loaded,entry);
         const previous = this.cache.get(entry.id);
@@ -530,6 +575,8 @@ export class Viewer {
     if (!loaded) return;
     delete loaded.partial;
     delete loaded.coarse;
+    delete loaded.pendingCorrection;
+    delete loaded.pendingHD;
     disposeObject(loaded.root,{closeImages:loaded.ownsImages===true});
     purgeRenderLists(this.renderer);
   }
@@ -966,7 +1013,8 @@ export class Viewer {
     const entry=this.currentEntry;
     const demo=entry?.group==='demos';
     const draft=!!entry?.assetId && this.draftEntryId===entry.id && !this.compareRig;
-    const key=entry?.study?.id || (/^[a-f0-9]{64}$/.test(entry?.sourceHash)?entry.sourceHash.slice(0,10):'');
+    const publicId=entry?.studyStage?null:entry?.study?.id;
+    const key=publicId || (/^[a-f0-9]{64}$/.test(entry?.sourceHash)?entry.sourceHash.slice(0,10):'');
     const asset=entry?.assetId?key:demo?'live':this.lightComparison && entry?.group==='figurines'?entry.id:'';
     const split=(this.compareRig||this.materialComparison||this.lightComparison)?.split;
     const left=Math.round(split*100);

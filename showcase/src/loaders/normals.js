@@ -10,7 +10,18 @@ export function computeWeldedNormals(geometry) {
   const pos = geometry.attributes.position;
   if (!pos) return null;
 
-  const field=weldedField(pos.array,geometry.index?.array);
+  // glTF-Transform can interleave UVs and positions when rewriting a file
+  // (even for dedup alone). Read the XYZ accessor, never the whole buffer.
+  let xyz=pos.array;
+  if(pos.isInterleavedBufferAttribute || pos.itemSize!==3 || pos.normalized || pos.isFloat16BufferAttribute){
+    xyz=new Float32Array(pos.count*3);
+    for(let i=0;i<pos.count;i++){
+      xyz[i*3]=pos.getX(i);
+      xyz[i*3+1]=pos.getY(i);
+      xyz[i*3+2]=pos.getZ(i);
+    }
+  }
+  const field=weldedField(xyz,geometry.index?.array);
   if(!field)return null;
   const {normals,groupCount,duplicates}=field;
   geometry.setAttribute('normal',new BufferAttribute(normals,3));

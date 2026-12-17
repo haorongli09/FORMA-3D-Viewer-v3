@@ -20,9 +20,10 @@ export function detectCapabilities(stage) {
 
   const dpr = window.devicePixelRatio || 1;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
-  const narrow = window.innerWidth <= 800;
   const touchPoints = navigator.maxTouchPoints || 0;
-  const mobile = narrow || (coarse && touchPoints > 0 && window.innerWidth <= 1024);
+  // Reading innerWidth here would lay out the entire shell before the
+  // router hides the footer and places the mobile gallery controls.
+  const mobile = window.matchMedia(coarse && touchPoints > 0 ? '(max-width:1024px)' : '(max-width:800px)').matches;
 
   // Software rasterisers (CI / headless SwiftShader) need the cheapest path.
   const software = /swiftshader|llvmpipe|software|basic render|angle \(google/.test(renderer);

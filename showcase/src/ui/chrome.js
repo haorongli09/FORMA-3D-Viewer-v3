@@ -18,6 +18,16 @@ function toggleFullscreen() {
   return false;
 }
 
+// The URL changes before route factories finish. Both the destination and
+// the currently visible workspace must agree before accepting a file.
+export function importTarget() {
+  if($('helpModal')?.hidden===false)return null;
+  const path=location.hash.split('?')[0];
+  if(path==='#/gallery'&&document.body.classList.contains('mode-gallery'))return 'gallery';
+  if(path==='#/studio'&&document.body.classList.contains('mode-studio'))return 'studio';
+  return null;
+}
+
 export function setupChrome(actions) {
   const on = (id, fn, ev = 'click') => { const n = $(id); if (n) n.addEventListener(ev, fn); };
 
@@ -42,12 +52,32 @@ export function setupChrome(actions) {
   on('shade', () => setInspector(false));
 
   // ------------------------------------------------------------ help modal --
-  on('helpBtn', () => { $('helpModal').hidden = false; $('helpClose').focus(); });
-  on('helpClose', () => { $('helpModal').hidden = true; $('helpBtn').focus(); });
-  on('helpModal', (e) => { if (e.target.id === 'helpModal') $('helpClose').click(); });
-  $('helpModal').addEventListener('keydown', e => {
-    if (e.key === 'Tab') { e.preventDefault(); $('helpClose').focus(); }
+  const help=$('helpModal'),close=$('helpClose');
+  function hideHelp(){
+    if(!help.open)return;
+    help.close();
+    help.hidden=true;
+    $('helpBtn').focus({preventScroll:true});
+  }
+  on('helpBtn',()=>{
+    if(help.open||!$('helpBtn').getClientRects().length)return;
+    endDrop();
+    $('helpKeys').open=matchMedia('(min-width:740px) and (min-height:730px)').matches;
+    help.hidden=false;
+    help.showModal();
+    $('helpBody').scrollTop=0;
+    close.focus({preventScroll:true});
   });
+  on('helpClose',hideHelp);
+  on('helpModal',e=>{if(e.target===help)hideHelp();});
+  on('helpModal',e=>{e.preventDefault();hideHelp();},'cancel');
+  const keys=$('helpKeys').querySelector('summary');
+  on('helpModal',e=>{
+    if(e.key!=='Tab')return;
+    const next=e.shiftKey&&e.target===close?keys:!e.shiftKey&&e.target===keys?close:null;
+    if(next){e.preventDefault();next.focus();}
+  },'keydown');
+  window.addEventListener('hashchange',hideHelp);
 
   // ------------------------------------------------------------- viewport --
   on('resetCamera', () => actions.resetView());
@@ -96,22 +126,54 @@ export function setupChrome(actions) {
     e.preventDefault();
     if(!e.repeat)openDialog();
   },'keydown');
-  on('fileInput', (e) => { if (e.target.files?.length) actions.importFiles([...e.target.files]); e.target.value = ''; }, 'change');
+  // Gallery and Studio have separate pickers. A late selection here must
+  // never be redirected into the editor's persistent asset library.
+  on('fileInput', (e) => {
+    const files=[...(e.target.files||[])];
+    e.target.value='';
+    if(files.length&&importTarget()==='gallery')actions.importFiles(files,'gallery');
+  }, 'change');
 
-  const overlay = $('dropOverlay');
-  const view = $('viewport');
-  let depth = 0;
-  const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
-  window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; depth++; overlay.hidden = false; });
-  window.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); });
-  window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) overlay.hidden = true; });
-  window.addEventListener('drop', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    depth = 0;
-    overlay.hidden = true;
-    if (e.dataTransfer.files?.length) actions.importFiles([...e.dataTransfer.files]);
+  const overlay=$('dropOverlay'),hint=overlay.querySelector('.drop-inner');
+  const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+  let depth=0,owner;
+  function display(target) {
+    overlay.classList.toggle('on',!!target);
+    overlay.hidden=!target;
+    if(target)hint.textContent=target==='gallery'?'松开以在本页预览，文件不会上传':'松开以导入 Studio 工作区并分析';
+  }
+  function cancelDrop(){
+    owner=null;
+    display(null);
+  }
+  function endDrop(){depth=0;cancelDrop();}
+  const accepts=()=>owner&&owner===importTarget();
+  window.addEventListener('dragenter',e=>{
+    if(!hasFiles(e))return;
+    if(!depth)owner=importTarget();
+    depth++;
+    display(accepts()?owner:null);
   });
+  window.addEventListener('dragover',e=>{
+    if(!hasFiles(e))return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect=accepts()?'copy':'none';
+  });
+  window.addEventListener('dragleave',e=>{
+    if(!hasFiles(e)||!depth)return;
+    depth--;
+    if(!depth)cancelDrop();
+  });
+  window.addEventListener('drop',e=>{
+    if(!hasFiles(e))return;
+    e.preventDefault();
+    const target=accepts()&&owner;
+    endDrop();
+    if(target&&e.dataTransfer.files?.length)actions.importFiles([...e.dataTransfer.files],target);
+  });
+  window.addEventListener('hashchange',cancelDrop);
+  window.addEventListener('dragend',endDrop);
+  window.addEventListener('pagehide',endDrop);
 
   // ------------------------------------------------------------- feedback ----
   function syncView(state) {

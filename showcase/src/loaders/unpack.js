@@ -1,5 +1,6 @@
 import { readMesh, uvWeights } from './meshCodec.js';
 import { weldedField } from './weld.js';
+import { fetchStreamPart } from './registry.js';
 
 async function inflate(buffer){
   const stream=new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -29,6 +30,20 @@ async function decode(input,inflate,read,weld,previewImage,predict){
     (await pending)?.close?.();
     throw error;
   }
+}
+
+// Both the orbit and the renderer need the same checked texture. A blocked
+// WebP must obey the small part's retry policy, including Retry-After.
+export async function unpackPreview(transfer,signal,stream){
+  const decoded=await unpack(transfer,signal,stream.preview.hash);
+  if(decoded.image)return decoded;
+  signal.throwIfAborted();
+  const part=stream.compatible;
+  const {buffer}=await fetchStreamPart(part.url,null,{signal,maxBytes:part.bytes,priority:'high'});
+  signal.throwIfAborted();
+  const image=await createImageBitmap(new Blob([buffer],{type:'image/webp'}),
+    {colorSpaceConversion:'none',premultiplyAlpha:'none'});
+  return {...decoded,image,compatible:true};
 }
 
 // Construct the isolated decoder during transfer. Never send it a partial
@@ -62,6 +77,9 @@ export async function unpack(transfer,signal,hash,coarse){
         const mark=coarse?'forma-precision-worker':'forma-preview-worker';
         performance.clearMarks(mark);
         performance.mark(mark,{detail:hash});
+        // A device may expose an AVIF decoder on the window only. The
+        // verified image bytes remain in this same GLB after reconstruction.
+        if(!coarse&&!result.image&&!signal.aborted)result.image=await previewImage(result.glb);
         return {...result,packed:input.buffer};
       }
     }

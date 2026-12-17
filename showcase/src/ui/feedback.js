@@ -2,6 +2,20 @@
 // 站级一致性入口，所有 V5 页面通过它产出加载、空态、错误态，避免各页自造样式。
 import { el } from '../utils/dom.js';
 
+// This same picture moves from the boot message into the live Gallery.
+// Attach the optional source first to avoid downloading both formats.
+export function loadingPhoto(src,avif){
+  const image=el('img',{alt:'',decoding:'async',fetchpriority:'high'});
+  const preferred=avif&&el('source',{type:'image/avif',srcset:avif});
+  const poster=el('picture',{id:'loadingPreview'},preferred||null,image);
+  image.addEventListener('error',()=>{
+    if(preferred?.parentNode)preferred.remove();
+    else poster.remove();
+  });
+  image.src=src;
+  return poster;
+}
+
 // ---------- Toast ----------
 let toastHost = null;
 

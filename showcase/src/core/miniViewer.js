@@ -11,6 +11,7 @@ import { loadExhibit, enhance } from '../loaders/progressive.js';
 import { streamFor } from '../runtime.js';
 import { Environment } from '../lighting/environment.js';
 import { Lighting, TONE_MAP } from '../lighting/studio.js';
+import { Stage } from '../stage/ground.js';
 import { PUBLIC_RENDER_PROFILE } from '../lighting/profile.js';
 import { normalizeModel, applyView, readView } from '../models/place.js';
 import { sanitizeMaterials } from '../materials/override.js';
@@ -50,14 +51,15 @@ export function createMiniViewer({
   const lighting=new Lighting(scene,innerWidth<=767?1024:2048);
   const environment=new Environment(renderer,scene,preparedRoom);
 
-  // 接地微光（与 hero 一致的克制处理）
-  const glow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.92, 40),
-    new THREE.MeshBasicMaterial({ color: 0xd9c4a0, transparent: true, opacity: 0.032, blending: THREE.AdditiveBlending, depthWrite: false }),
-  );
-  glow.rotation.x = -Math.PI / 2;
-  glow.position.y = -0.01;
-  scene.add(glow);
+  // The same footprint, contact shadow and fitted lens as the selected
+  // Gallery work. No grid or production controls on the collection page.
+  const display=expected?.display;
+  const stage=display?new Stage(scene):null;
+  if(stage){
+    stage.setGrid(false);
+    camera.userData.exhibit=true;
+    camera.userData.fitScale=display.full[2];
+  }
 
   const root = new THREE.Group();
   scene.add(root);
@@ -72,6 +74,10 @@ export function createMiniViewer({
     controls.maxDistance = 9;
     controls.target.set(0, 0, 0);
     controls.enablePan = false;
+    if(stage){
+      controls.minPolarAngle=.36;
+      controls.maxPolarAngle=Math.PI/2-.02;
+    }
     if (pageScroll) {
       controls.enableZoom = false;
       renderer.domElement.style.touchAction = 'pan-y pinch-zoom';
@@ -108,6 +114,11 @@ export function createMiniViewer({
       sanitizeMaterials(model,renderer.capabilities.getMaxAnisotropy());
       bounds=normalizeModel(model,undefined,expected?.display?.pivot).box;
       lighting.setMode(PUBLIC_RENDER_PROFILE.lights,expected);lighting.fitTo(bounds);
+      if(stage){
+        stage.fitTo(bounds,true,display.base);
+        stage.setShadowOpacity(lighting.preset.shadowOpacity);
+        stage.setContactAO(lighting.preset.contactAO);
+      }
       const textures=new Set();
       model.traverse((o) => {
         if (!o.isMesh) return;
@@ -225,6 +236,11 @@ export function createMiniViewer({
     document.removeEventListener('visibilitychange',visibility);
     io.disconnect(); ro.disconnect(); controls?.dispose();
     disposeObject(scene,{closeImages:true});
+    // A mini viewer has no successor in this scene. The shared contact
+    // texture and alternate floor are intentionally skipped by disposeObject.
+    stage?.aoTex.dispose();
+    stage?.flatFloor.dispose();
+    stage?.floorShadow.dispose();
     lighting.key.shadow.dispose();
     environment.dispose();
     renderer.dispose();

@@ -151,9 +151,11 @@ const localMissing=name=>'缺少配套文件「'+name+'」。请一起选择模�
 
 // ------------------------------------------------------------------ glTF ----
 
-export async function loadGLTF(source, { files = [], onProgress, signal, idleMs, download, bytes, image, digest } = {}) {
+export async function loadGLTF(source, { files = [], onProgress, signal, idleMs, download, bytes, image, digest, resources } = {}) {
   signal?.throwIfAborted();
   if (bytes && image) return catalogueGLB(source,bytes,image);
+  if(typeof source==='string'&&new URL(source,location.href).origin!==location.origin)
+    throw Error('请使用当前展厅或工作区提供的模型文件');
   // Take ownership synchronously. Leaving while the parser is still in
   // flight must also cancel the original started by the Gallery shell.
   const [{ GLTFLoader },transfer]=await Promise.all([
@@ -200,8 +202,24 @@ export async function loadGLTF(source, { files = [], onProgress, signal, idleMs,
       if([...hash].map(b=>b.toString(16).padStart(2,'0')).join('')!==digest)
         throw new Error('模型字节与所选版本不一致，请重新载入');
     }
-    const loader = loaderFor();
     const base = new URL('.', new URL(url, location.href)).href;
+    // The catalogue is self-contained. Workspace companions must belong
+    // to this exact verified package, even for older imported GLBs.
+    const allowed=new Set(resources?.map(path=>new URL(path,location.href).href));
+    // A locally published .gltf lives in its own version directory. Older
+    // publications expose that directory, not the Studio resource array.
+    const library=!resources&&/^\/assets\/library\/[\w.-]+\/[^/]+\.gltf$/i.test(new URL(url,location.href).pathname);
+    const manager=new THREE.LoadingManager();
+    manager.setURLModifier(ref=>{
+      if(/^(?:blob|data):/i.test(ref))return ref;
+      const target=new URL(ref,base);
+      const companion=library&&target.href.startsWith(base)&&!target.search&&!target.hash&&
+        !/%(?:2f|5c)/i.test(target.pathname)&&/\.(?:bin|png|jpe?g|webp|ktx2|bmp)$/i.test(target.pathname);
+      if(target.origin!==location.origin||(!allowed.has(target.href)&&!companion))
+        throw Error('配套资源不在当前模型的文件清单中');
+      return target.href;
+    });
+    const loader = loaderFor(manager);
     gltf = await new Promise((resolve, reject) => loader.parse(isGLB ? buffer : new TextDecoder().decode(buffer), base, resolve, reject));
   }
 

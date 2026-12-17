@@ -1,5 +1,5 @@
 import { createBrand } from './ui/brand.js';
-import { IS_SHOWCASE, firstVisit, openingMode, constrainedNetwork, streamFor, requestRoomData, preloadEngine } from './runtime.js';
+import { IS_SHOWCASE, firstVisit, openingMode, slowFirstPage, constrainedNetwork, streamFor, requestRoomData, preloadEngine } from './runtime.js';
 // Application entry: wires detection -> renderer -> catalogue -> panels, and
 // owns every cross-cutting action (switching exhibits, shortcuts, persistence).
 import { detectCapabilities } from './core/capabilities.js';
@@ -7,12 +7,12 @@ import { BY_ID, CATALOG, FIGURINES, figurineOrdinal, galleryView } from './model
 import { buildSidebar } from './ui/sidebar.js';
 import { buildGalleryMode } from './ui/gallery.js';
 import { buildV5Shell, syncNavActive } from './ui/shell.js';
-import { startRouter, registerRoute, setNotFound, onNavigate, navigate } from './core/router.js';
-import { v5State } from './ui/feedback.js';
+import { activePattern, startRouter, registerRoute, setNotFound, onNavigate, navigate } from './core/router.js';
+import { loadingPhoto, v5State } from './ui/feedback.js';
 import { createHomePage } from './pages/home.js';
 import { catalogueImage, createCollectionPage } from './pages/collection.js';
-import { setupChrome } from './ui/chrome.js';
-import { importFiles, prepareDownload, previewInterrupted } from './loaders/registry.js';
+import { setupChrome, importTarget } from './ui/chrome.js';
+import { importFiles, leaveExhibit, prepareDownload, previewInterrupted } from './loaders/registry.js';
 import { describeError } from './loaders/errors.js';
 import { $, el, setProgress, toast, clearToasts, formatNumber } from './utils/dom.js';
 
@@ -26,15 +26,7 @@ function showPreview(container,entry,force=false){
   if(!src||(!force&&!stream&&!constrainedNetwork())){previous?.remove();return;}
   if(previous?.querySelector('img')?.getAttribute('src')===src){container.prepend(previous);return;}
   previous?.remove();
-  const image=el('img',{alt:'',decoding:'async',fetchpriority:'high'});
-  const preferred=stream?.stillAVIF&&el('source',{type:'image/avif',srcset:stream.stillAVIF.url});
-  const poster=el('picture',{id:'loadingPreview'},preferred||null,image);
-  image.addEventListener('error',()=>{
-    if(preferred?.parentNode)preferred.remove();
-    else poster.remove();
-  });
-  image.src=src;
-  container.prepend(poster);
+  container.prepend(loadingPhoto(src,stream?.stillAVIF?.url));
 }
 
 const FORMAT_LABEL = {
@@ -49,7 +41,10 @@ function boot(canvas,caps,startPart) {
   const pace=galleryStart&&compactRoom&&openingMode(caps.mobile||IS_SHOWCASE);
   // Start the chosen preview before building the rails and measuring the
   // mobile stage. Only that route may claim the in-flight transfer.
-  let headStart=pace?prepareDownload(startPart.url,null,startPart.bytes,previewParts):null;
+  // The router finishes the previous work page just before enter(). Let it
+  // release any partial mesh before starting a second request for that URL.
+  const early=pace&&activePattern()!=='/work/:id';
+  let headStart=early?prepareDownload(startPart.url,null,startPart.bytes,previewParts):null;
   function abandon(){
     headStart?.cancel();
     headStart=null;
@@ -68,6 +63,12 @@ function boot(canvas,caps,startPart) {
     preloadEngine();
     // Prepare lighting in parallel with the first exhibit. The viewer brings its own engine imports.
     const strip=galleryStart&&compactRoom?warmRoom():null;
+    if(preparing?.surface?.active && !document.hidden){
+      // Fetch only when the engine needs this same calibration module.
+      import('./lighting/profile.js').then(({stageInk})=>{
+        if(!viewer&&preparing?.surface?.active)stageInk();
+      }).catch(()=>{});
+    }
     roomData=null;
     const roomPromise=galleryStart && (compactRoom||caps.mobile||constrainedNetwork())
       ? import('./lighting/environment.js').then(module=>compactRoom?module.exhibitRoom(strip):module.prepareRoom()) : null;
@@ -278,9 +279,9 @@ function boot(canvas,caps,startPart) {
   function endGuide(restore=true,focus=false){
     guideLoad=null;
     $('glGuide').removeAttribute('aria-busy');
-    if(!tour)return false;
+    if(!tour&&!beforeGuide)return false;
     const entry=getEntry();
-    tour.close();
+    tour?.close();
     tour=null;
     viewState.returnCamera();
     const previous=beforeGuide?.entry===entry?beforeGuide:null;
@@ -296,39 +297,49 @@ function boot(canvas,caps,startPart) {
     if(focus)$('glGuide').focus({preventScroll:true});
     return true;
   }
-  async function toggleGuide(){
+  async function toggleGuide(framed){
     if(guideLoad)return;
     if(endGuide(true,true))return;
     const entry=getEntry();
     if(!entry?.detail||!viewer?.canInspect||viewer.cameraLocked||viewer.busy||viewer.currentEntry!==entry)return;
-    const token=guideLoad={};
+    // A detail-page link has already borrowed the work's camera. Keep
+    // the frame (and any subsequent drag) while the labels are loading.
+    if(framed){
+      following=false;
+      gallery.showSeries(framed,false);
+      beforeGuide={entry,subject:'face',detail:null};
+    }
+    const token=guideLoad={framed};
     const trigger=$('glGuide');
     trigger.setAttribute('aria-busy','true');
     try{
       const {guidedVisit}=await import('./ui/guidedVisit.js');
       if(token!==guideLoad||entry!==getEntry()||viewer.busy||viewer.cameraLocked||
          viewer.contextLost||!document.body.classList.contains('mode-gallery'))return;
-      endPair(false);
-      endSeries();
-      inspector.closeComparison(false);
-      gallery.closeSettings();
-      beforeGuide={entry,subject,detail:$('glClue').hidden?null:subject};
-      viewState.get(entry).camera=viewer.readCamera();
-      borrow(entry);
-      inspector.sync(viewState.get(entry));
+      if(framed){
+        if(!gallery.drawer.hidden||!$('helpModal').hidden)return;
+      }else{
+        endPair(false);
+        endSeries();
+        inspector.closeComparison(false);
+        gallery.closeSettings();
+        beforeGuide={entry,subject,detail:$('glClue').hidden?null:subject};
+        viewState.get(entry).camera=viewer.readCamera();
+        borrow(entry);
+        inspector.sync(viewState.get(entry));
+      }
       tour=guidedVisit(viewer,inspect,select);
-      tour.show(entry);
+      tour.show(entry,null,framed);
     }catch{
       if(token===guideLoad){
-        if(!endGuide()&&beforeGuide){
-          viewState.returnCamera();
-          viewer.applyStoredView(viewState.get(entry));
-          beforeGuide=null;
-        }
+        endGuide();
         toast('导览暂时无法打开，请重试。','warn');
       }
     }finally{
-      if(token===guideLoad){guideLoad=null;trigger.removeAttribute('aria-busy');}
+      if(token===guideLoad){
+        if(framed&&!tour)endGuide();
+        else {guideLoad=null;trigger.removeAttribute('aria-busy');}
+      }
     }
   }
   let subject='face', following=false;
@@ -382,6 +393,7 @@ function boot(canvas,caps,startPart) {
     const work=entry?.study||entry;
     if (!work?.detail || !viewer.canInspect || viewer.cameraLocked || entry!==viewer.currentEntry) return;
     if(entry.detail){
+      if(guideLoad?.framed)endGuide(false);
       if(part==='full')endSeries();
       subject=part==='full'?'face':part;
       gallery.showSeries(subject,following);
@@ -456,9 +468,13 @@ function boot(canvas,caps,startPart) {
     localPreview=null;
     if(!viewer?.busy)setProgress(null);
   }
-  async function doImport(files) {
-    if(studio?.isActive)return studio.core.importFiles([...files]);
-    if(!document.body.classList.contains('mode-gallery'))return;
+  async function doImport(files,target=importTarget()) {
+    if(!target||target!==importTarget())return;
+    if(target==='studio'){
+      if(studio?.isActive)return studio.core.importFiles([...files]);
+      return;
+    }
+    if(studio?.isActive)return;
     stopPreview();
     const owner=localPreview=new AbortController();
     try{
@@ -480,7 +496,7 @@ function boot(canvas,caps,startPart) {
     capture,
     step,
     toggle,
-    importFiles: (files) => { doImport(files); },
+    importFiles: doImport,
   });
 
   // --------------------------------------------------------------- select --
@@ -494,9 +510,10 @@ function boot(canvas,caps,startPart) {
     $('objectRoman').textContent = entry.sub || '';
 
     const ord = figurineOrdinal(entry.id);
-    $('objNum').textContent = ord
+    const index=ord
       ? `${pad2(ord.index + 1)} / ${pad2(ord.total)}`
-      : (entry.group === 'demos' ? 'TECHNICAL DEMO' : 'IMPORTED');
+      : entry.library ? 'LIBRARY' : entry.group==='demos' ? 'TECHNICAL DEMO' : 'IMPORTED';
+    $('objNum').textContent = index;
 
     $('objectCaption').textContent = [
       tri ? `${formatNumber(tri)} 三角形` : '',
@@ -515,14 +532,17 @@ function boot(canvas,caps,startPart) {
     try { gallery?.syncInfo(entry); } catch { /* 面板尚未构建 */ }
     // AI Studio 的实时面板（材质/几何/贴图）依赖当前载入的模型
     try { studio?.refreshViewerPanels(); } catch { /* 同上 */ }
-    $('immIndex').textContent = ord
-      ? `${pad2(ord.index + 1)} / ${pad2(ord.total)}`
-      : (entry.group === 'demos' ? 'TECHNICAL DEMO' : 'IMPORTED');
+    $('immIndex').textContent = index;
   }
 
   // An import is adopted exactly like a catalogue exhibit - same wiring, same
   // per-exhibit parameter persistence - it just lives in its own sidebar group.
+  function localPreviewRoute(){
+    if(location.hash.startsWith('#/gallery?'))history.replaceState(null,'','#/gallery');
+  }
+
   async function adoptImported(entry) {
+    localPreviewRoute();
     endGuide();
     endPair(false);
     endSeries(false);
@@ -539,13 +559,13 @@ function boot(canvas,caps,startPart) {
   // Restore the first exhibit once after a genuine loss of connectivity.
   // A hidden tab, a later choice or an already-viewable work keeps priority.
   let reconnect;
-  function retryOnReturn(id,focus){
+  function retryOnReturn(id,focus,guide){
     const waiter=reconnect=new AbortController();
     const retry=()=>{
       if(document.hidden||navigator.onLine===false||waiter.signal.aborted)return;
       waiter.abort();
       if(!galleryError.hidden&&document.body.classList.contains('mode-gallery'))
-        select(id,{focus,reconnected:true});
+        select(id,{focus,guide,reconnected:true});
     };
     window.addEventListener('online',retry,{signal:waiter.signal});
     document.addEventListener('visibilitychange',retry,{signal:waiter.signal});
@@ -565,7 +585,10 @@ function boot(canvas,caps,startPart) {
     if(!entry.detail)endPair(false);
     if (entry.group === 'demos') return navigate(`/studio?demo=${entry.id}`);
     if (!opts.force && (viewer?.pending||preparing)?.id===entry.id) return false;
-    const focus=entry.detail&&['face','robe','side'].includes(opts.focus)?opts.focus:null;
+    const part=value=>entry.detail&&['face','robe','side'].includes(value)?value:null;
+    const guide=part(opts.guide);
+    const focus=guide||part(opts.focus);
+    if(guide)endPair(false);
     if(!entry.detail||focus||guideLoad)endGuide();
     cancelPreparation();
     galleryError.hidden=true;
@@ -573,11 +596,13 @@ function boot(canvas,caps,startPart) {
 
     // Record the requested public exhibit before loading. A completed older
     // request must never overwrite a newer route or selection.
+    if(entry.imported||entry.library)localPreviewRoute();
     if (/^#\/gallery(?:\?|$)/.test(location.hash) && BY_ID.has(entry.id)) {
       const query = new URLSearchParams(location.hash.split('?')[1] || '');
       query.set('work', entry.id);
       // A detail link is an entry cue, not a permanent camera setting.
       query.delete('focus');
+      query.delete('guide');
       history.replaceState(null, '', '#/gallery?' + query.toString());
     }
 
@@ -589,6 +614,7 @@ function boot(canvas,caps,startPart) {
         subject=focus;
         if(following)inspect(subject);
         else toggleSeries();
+        if(guide&&following)toggleGuide(subject);
       }
       return true;
     }
@@ -612,7 +638,9 @@ function boot(canvas,caps,startPart) {
       if(failed&&!(opening.canPreview&&stream?.preview&&entry.display))throw new Error('三维模块不可用');
       let download;
       if(!viewer){
+        let advanced=performance.now();
         const intent=preparing={id:entry.id,subject:focus,onPreview(){
+          advanced=performance.now();
           // Only the first verified drawing releases the small thumbnails.
           // They should not have to wait for all of Three to arrive.
           if(preparing===intent)sidebar.select(entry.id,!navigator.connection?.saveData&&navigator.onLine!==false);
@@ -621,8 +649,12 @@ function boot(canvas,caps,startPart) {
         const outcome=new Promise(resolve=>{intent.resume=resolve;});
         // Module imports have no abort signal. Keep navigation available while
         // waiting and offer a reload without throwing away a late success.
-        intent.timer=setTimeout(()=>{
+        intent.timer=setTimeout(function checkStall(){
           if(preparing!==intent||!contextStatus.hidden)return;
+          // Active transfers and the first visible drawing are progress.
+          // A late retry banner would move the canvas during a gesture.
+          const left=15000-(performance.now()-advanced);
+          if(left>0){intent.timer=setTimeout(checkStall,left);return;}
           galleryError.replaceChildren(
             el('div',{},el('strong',{},'三维模块仍在载入'),el('p',{},intent.surface?.active?'可先旋转、缩放或查看细节。':'可以继续等待，或先查看作品集。')),
             el('button',{class:'gl-btn',type:'button',onClick:reload},'重新载入'));
@@ -636,19 +668,21 @@ function boot(canvas,caps,startPart) {
           if(part?.bytes&&entry.display){
             // Offer the retry immediately. The renderer may still be several
             // seconds away or offline. Decode errors keep the regular fallback.
-            download.result.catch(error=>{
+            intent.interrupt=error=>{
               if(preparing!==intent||!previewInterrupted(error))return;
               intent.interrupted=error;
               opening.pause();
               intent.resume(false);
-            });
+            };
+            download.result.catch(intent.interrupt);
             if(focus)gallery.showDetail(entry,focus);
-            intent.pass=opening.prepare(intent,part,canvas,caps,entry,galleryView(entry));
+            intent.pass=opening.prepare(intent,stream,canvas,caps,entry,galleryView(entry));
             if(failed)recoverPreview(intent);
           }
           else opening.begin();
           download.watch(fraction=>{
             if(intent!==preparing||fraction<=0)return;
+            advanced=performance.now();
             opening.progress(fraction);
             if(fraction===1&&!download?.decoded&&navigator.onLine!==false)sidebar.loadThumbs();
             const pct=fraction===1?100:Math.min(99,Math.round(100*fraction));
@@ -678,7 +712,7 @@ function boot(canvas,caps,startPart) {
         }
         preparing=null;
       }
-      if (!await viewer.showEntry(entry, {...opts,stream,download})) return false;
+      if (!await viewer.showEntry(entry, {...opts,stream,download,fromOrbit:!!bridge})) return false;
     } catch (err) {
       if (err && err.stale) return false;
       const info = describeError(err);
@@ -689,7 +723,11 @@ function boot(canvas,caps,startPart) {
         if(hasPrevious){
           gallery?.setNavigation(previous.id);
           const query=new URLSearchParams(location.hash.split('?')[1]||'');
-          query.set('work',previous.id);history.replaceState(null,'','#/gallery?'+query.toString());
+          if(previous.imported||previous.library)localPreviewRoute();
+          else{
+            query.set('work',previous.id);
+            history.replaceState(null,'','#/gallery?'+query.toString());
+          }
         }else{
           current.entry=null;
           if(viewer){
@@ -712,7 +750,7 @@ function boot(canvas,caps,startPart) {
         const offline=!failed&&entry.group==='figurines'&&navigator.onLine===false&&
           previewInterrupted(err)&&!err.cause?.status;
         const automatic=offline&&!hasPrevious&&!opts.reconnected;
-        if(automatic)retryOnReturn(entry.id,focus);
+        if(automatic)retryOnReturn(entry.id,focus,guide);
         const reason=offline?'网络已断开。':err?.name==='TimeoutError'?'下载超时。':
           err?.name==='PreviewNetworkError'?'展品连接暂不可用。':err?.name==='CatalogueMismatch'?'文件校验未通过。':'';
         const action=hasPrevious?
@@ -721,15 +759,18 @@ function boot(canvas,caps,startPart) {
           el('div',{},el('strong',{},failed?'三维模块未能载入':`${entry.name}未能载入`),
             el('p',{},automatic?'已断网，联网后自动重试一次。':reason+action)),
           failed?el('button',{class:'gl-btn',type:'button',onClick:()=>location.reload()},'重新载入'):
-            el('button',{class:'gl-btn',type:'button',onClick:()=>select(entry.id,{focus})},'重试加载'));
+            el('button',{class:'gl-btn',type:'button',onClick:()=>select(entry.id,{focus,guide,visit:opts.visit})},'重试加载'));
         galleryError.hidden=false;
       }else toast(info.message, 'err', 9000);
       setProgress(null);
       return false;
     }finally{
       if(!preparing&&!viewer?.pending)sidebar.loading(null);
-      if(viewer?.currentEntry===entry)bridge?.retire();
-      else bridge?.remove();
+      if(bridge){
+        if(viewer?.currentEntry!==entry)bridge.remove();
+        else if(viewer.firstPaint)viewer.firstPaint.ready.then(()=>viewer.currentEntry===entry?bridge.retire():bridge.remove());
+        else bridge.retire();
+      }
     }
     setProgress(null);
 
@@ -739,7 +780,7 @@ function boot(canvas,caps,startPart) {
       // Follow the visitor's last explicit part, including a reset during
       // the first pass. Never re-aim after a gesture on the chapter view.
       subject=bridge?bridge.subject:focus;
-      following=!!subject;
+      following=!!subject&&(!guide||(guide===subject&&!bridge?.picked));
     }
     if((tour||following||viewer.pair) && entry.detail)borrow(entry);
     else {following=false;subject=bridge?.subject||'face';}
@@ -752,10 +793,11 @@ function boot(canvas,caps,startPart) {
     inspector.setAnimations(viewer.animations, 0);
     sidebar.select(entry.id);
     updateMeta(entry);
-    if(tour)tour.show(entry);
+    if(tour)tour.show(entry,opts.visit);
     else if(viewer.pair)inspect(viewer.pair.subject);
     else if(following&&!bridge?.camera)inspect(subject);
     else viewer.applyStoredView(s);
+    if(guide&&following&&subject===guide&&!bridge?.picked)toggleGuide(guide);
     // Cached works can mount while the hidden Home link still owns focus.
     // Respect a control the visitor chose during an actual download.
     if(focus&&(document.activeElement===document.body||document.activeElement?.closest('.cur-detail')))
@@ -763,7 +805,7 @@ function boot(canvas,caps,startPart) {
     viewState.touch();
 
     // Legacy V3 uses a bare exhibit hash; V5 keeps the Gallery route above.
-    if (!document.getElementById('v5Outlet')) {
+    if (!entry.imported && !document.getElementById('v5Outlet')) {
       try { history.replaceState(null, '', '#' + entry.id); } catch { /* file:// may refuse */ }
     }
     resolveReady?.(true);
@@ -812,6 +854,7 @@ function boot(canvas,caps,startPart) {
     g: () => toggle('grid'),
     t: () => toggle('plinth'),
     w: () => toggle('wireframe'),
+    h: () => $('helpBtn').click(),
     f: () => chrome.toggleFullscreen(),
     i: () => setImmersive(),
     arrowleft: () => step(-1),
@@ -822,7 +865,7 @@ function boot(canvas,caps,startPart) {
     if(e.defaultPrevented || !canvas.getClientRects().length) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Escape') {
-      if (!$('helpModal').hidden) { $('helpClose').click(); return; }
+      if (!$('helpModal').hidden) { e.preventDefault(); $('helpClose').click(); return; }
       if (document.body.classList.contains('mode-immersive')) { setImmersive(false); return; }
       if (inspector?.closeComparison()) return;
       if (gallery?.closeSettings()) return;
@@ -892,6 +935,9 @@ function boot(canvas,caps,startPart) {
 
   // Gallery / Studio 是「模式」而非一次性页面：实例只构建一次并复用，
   // 否则 ?work=<id> 这类不同 cacheKey 会各自再建一份观展面板（重复 DOM）。
+  // A local entry can contain the original filename. Keep the choice in
+  // this document, outside history, copied links and the persisted view store.
+  let previewFromTree;
   const galleryLayer = {
     node: existingApp,
     enter: ({ query }) => {
@@ -904,9 +950,11 @@ function boot(canvas,caps,startPart) {
       if (BY_ID.get(query?.work)?.group === 'demos') {
         navigate('/studio?demo=' + query.work, {replace:true}); return;
       }
-      const want = query?.work || (current.entry?.group === 'figurines' || current.entry?.group === 'library' ? current.entry.id : first.id);
+      const localChoice=query?.preview==='local'&&previewFromTree;
+      previewFromTree=null;
+      const want = localChoice || query?.work || (current.entry?.group === 'figurines' || current.entry?.group === 'library' ? current.entry.id : first.id);
       if (resolveEntry(want)) {
-        select(want,{focus:query?.focus});
+        select(want,{focus:query?.focus,guide:query?.guide});
       } else {
         const fallback=current.entry?.group==='figurines'?current.entry:FIGURINES[0];
         select(fallback.id);
@@ -917,17 +965,20 @@ function boot(canvas,caps,startPart) {
       }
       if (current.entry) gallery.syncInfo(current.entry);
     },
-    leave: () => {
+    leave: next => {
       reconnect?.abort();
       reconnect=null;
       stopPreview();
-      if(preparing){
-        opening.pause();
-        cancelPreparation();
-        setProgress(null);
-      }
-      if(!viewer)previewParts.clear();
-      viewer?.cancelPending();
+      const work=next?.path.startsWith('/work/')&&BY_ID.get(next.params.id);
+      leaveExhibit(work?streamFor(work.file):null,()=>{
+        if(preparing){
+          opening.pause();
+          cancelPreparation();
+          setProgress(null);
+        }
+        if(!viewer)previewParts.clear();
+        viewer?.cancelPending();
+      });
       sidebar.loading(null);
       endGuide();
       endPair(false);
@@ -947,7 +998,11 @@ function boot(canvas,caps,startPart) {
   // 与 Gallery 共用常驻的 3D 图层，进入时只切换模式与面板，不重建 Viewer。
   const studioLayer = {
     node: existingApp,
-    beforeLeave:()=>studio?.core?.canLeave()??true,
+    beforeLeave:()=>{
+      const ok=studio?.core?.canLeave()??true;
+      if(!ok)previewFromTree=null;
+      return ok;
+    },
     leave:()=>{inspector?.release();studio?.leave();},
     enter: ({query}) => {
       gallery.leave();
@@ -972,8 +1027,9 @@ function boot(canvas,caps,startPart) {
 
   // The route owns its DOM immediately. Only the active intent may hand
   // its transfer to the viewer once the real renderer and lighting arrive.
-  function initialize([{Viewer},{ViewState},{startStudio},{buildInspector},room]){
-    viewer = new Viewer(canvas, caps, room, previewParts);
+  function initialize([{Viewer},{ViewState},{startStudio},{buildInspector},room],stage,prepared){
+    prepared?.takeStage();
+    viewer = prepared || new Viewer(canvas, caps, room, previewParts,stage);
     if(galleryStart&&compactRoom)viewer.primeExhibit();
     viewState = new ViewState();
     opening.restore(viewState);
@@ -1029,7 +1085,11 @@ function boot(canvas,caps,startPart) {
       },
       // 本地预览条目（拖进来但还没上传到后端）——在资源树里单列，不与后端资产混淆
       getLocalEntries: () => [...extra.values()].map((e) => ({ id: e.id, name: e.name, format: e.format || 'model' })),
-      onPreview: (id) => navigate('/gallery?work=' + encodeURIComponent(id)),
+      onPreview: id => {
+        if(!studio?.isActive||!extra.has(id)&&!libraryMap.has(id))return;
+        previewFromTree=id;
+        navigate('/gallery?preview=local');
+      },
     });
     studio = local?.ui;
     if(document.body.classList.contains('mode-gallery'))studio?.leave();
@@ -1073,6 +1133,24 @@ function boot(canvas,caps,startPart) {
     return true;
   }
   const initialized=modules.then(async modules=>{
+    const {Viewer}=modules[0],room=modules[4];
+    let stage,prepared;
+    if(galleryStart&&compactRoom&&preparing?.surface?.active&&!document.hidden){
+      stage=Viewer.prepareStage(caps);
+      // Allow the current gesture or a route change to run before capture.
+      // Only the selection still active after the yield may hand off a pose.
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(room?.userData.exhibitOnly&&preparing?.surface?.active&&!document.hidden){
+        // No PMREM generation on a live canvas. Only a complete, verified
+        // lighting strip allows us to prepare shaders before the handoff.
+        prepared=preparing.surface.prepareRenderer(()=>{
+          const next=new Viewer(canvas,caps,room,previewParts,stage,true);
+          next.primeExhibit();
+          return next;
+        });
+        if(prepared)await new Promise(resolve=>setTimeout(resolve,0));
+      }
+    }
     await opening.finish(preparing);
     const gl=canvas.getContext('webgl2');
     // Three queries shader precision during construction, which is null on
@@ -1080,7 +1158,7 @@ function boot(canvas,caps,startPart) {
     while(gl?.isContextLost())
       await new Promise(resolve=>canvas.addEventListener('webglcontextrestored',resolve,{once:true}));
     bootEvents.abort();
-    return initialize(modules);
+    return initialize(modules,stage,prepared);
   }).catch(error=>{
     abandon();
     if(!opening.canPreview){
@@ -1104,9 +1182,10 @@ function boot(canvas,caps,startPart) {
 }
 
 // Keep the catalogue usable without creating a GPU context or downloading the editor.
-function start() {
-  const { shell: v5ShellNode, outlet, nav } = buildV5Shell({ version: 'V5' });
-  document.body.append(v5ShellNode);
+export function start(frame) {
+  const {shell,outlet,nav}=buildV5Shell(frame);
+  if(!shell.isConnected)document.body.append(shell);
+  let lead=frame?.lead;
   const params=new URLSearchParams(location.search);
   const initial=BY_ID.get(params.get('entry')) || FIGURINES[0];
   let layers,home;
@@ -1138,7 +1217,11 @@ function start() {
     }
     return layers[key];
   }
-  registerRoute('/',()=>home=createHomePage(),{title:()=>'琼剧五相 · FORMA 数字展览'});
+  registerRoute('/',()=>{
+    home=createHomePage(lead,{IS_SHOWCASE,openingMode,slowFirstPage});
+    lead=null;
+    return home;
+  },{title:()=>'琼剧五相 · FORMA 数字展览'});
   registerRoute('/works', () => createCollectionPage({ catalog: CATALOG }), { title: () => 'FORMA · 作品' });
 
   registerRoute('/gallery', ({query})=>layer('galleryLayer',query), { title: () => 'FORMA V5 · 数字展厅' });
@@ -1191,4 +1274,3 @@ function start() {
   });
   startRouter({outlet});
 }
-start();
