@@ -1,0 +1,10 @@
+{
+  "builtFrom": "tools/static-release.mjs",
+  "edition": "showcase",
+  "files": 198,
+  "bytes": 58154919,
+  "offlineOnly": [
+    "后端 AI 管线（/api/*）不包含在静态包内"
+  ],
+  "note": "本目录可直接作为 GitHub Pages 站点根目录；不需要 assets/library 或 pipeline-out。"
+}

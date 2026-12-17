@@ -1,0 +1,39 @@
+{
+  "sourceBranch": "dev/exhibition-202612",
+  "fixture": "assets/portfolio-v1/jing-red.glb",
+  "sha256": "5cf85470b1770825f583c006d17b1b23d39cdd1fbdf2e05d32e6150fc996ae7d",
+  "license": "FORMA original exhibition material. In-project demonstration only. No additional rights granted.",
+  "capture": "Edge 159.0.4402.55, isolated local Studio. 1440x1000 screen captures and 832x596 direct PNG renders, lossless WebP. Same camera, Original and saved v1, roughness 0.903602 to 0.37. No external service.",
+  "files": [
+    {
+      "path": "analysis.webp",
+      "source": "realShot/analysis.png",
+      "sourceSha256": "f784b9181daadbf329ead7e339f2eea495ba660a0a66924c447dba69efddb9d4",
+      "sha256": "02a831fface0d59d07306e20aaaa49fe9d6cdb270585df18dfca243e9de60bc3"
+    },
+    {
+      "path": "material.webp",
+      "source": "realShot/material.png",
+      "sourceSha256": "5e9e4b6b82a123ec651bdea290d817c51a2456f4309ee96effac928b5ee73c04",
+      "sha256": "b18b7b322be27a9e50e29b9ca58249f3935dfbe2a2a14ac2167e0adc62c8ef09"
+    },
+    {
+      "path": "comparison.webp",
+      "source": "realShot/comparison.png",
+      "sourceSha256": "f4b29520b4edbbd41f92ada443173fae52919ae90497dce4349b497ad5bd0c9f",
+      "sha256": "a9796c31de180da85fa32c6b22e5548ed6ebd378a61f188a4d7d0645ca518cd4"
+    },
+    {
+      "path": "original.webp",
+      "source": "realShot/original.png",
+      "sourceSha256": "77604fa4225f2457f9c2a4c16c81fd5c023cee61f56be9893e3bd6a48aadfc5e",
+      "sha256": "83dae67cd0a4e910cc649ce18eff58b2a7131caa49f2d4ba83f3d9f99904d871"
+    },
+    {
+      "path": "polished.webp",
+      "source": "realShot/polished.png",
+      "sourceSha256": "ffceec5b74b659fbaf1f05b891dd4298e01d91226b03cf8d70dc2f17e2f97cfd",
+      "sha256": "920d4019f7796856709a2e12061141e73670b43e75e5623bc22e856d4a47eeb6"
+    }
+  ]
+}
